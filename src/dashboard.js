@@ -135,10 +135,10 @@ const NOIR_CHROME = `<svg class="svg-defs" aria-hidden="true" focusable="false">
     <path pathLength="1" style="--i:5" d="M30 112 L90 112"/>
   </svg>
   <div class="loader-word">Dummyl</div>
-  <div class="loader-tag">Messenger Maison</div>
+  <div class="loader-tag">Cozy Messenger Bot</div>
 </div></div>
 <div id="shutter" aria-hidden="true"><i class="sh" style="--i:0"></i><i class="sh" style="--i:1"></i><i class="sh" style="--i:2"></i><i class="sh" style="--i:3"></i><i class="sh" style="--i:4"></i><i class="sh" style="--i:5"></i><div class="sh-name" id="shName"></div></div>
-<div class="cursor" id="cursor" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 0 C12.8 8 16 11.2 24 12 C16 12.8 12.8 16 12 24 C11.2 16 8 12.8 0 12 C8 11.2 11.2 8 12 0 Z" fill="currentColor"/></svg></div>`;
+<div class="cursor" id="cursor" aria-hidden="true"><svg viewBox="0 0 24 24" class="cur-fb"><path d="M12 2.04C6.5 2.04 2 6.53 2 12.06C2 17.06 5.66 21.21 10.44 21.96V14.96H7.9V12.06H10.44V9.85C10.44 7.34 11.93 5.96 14.22 5.96C15.31 5.96 16.45 6.15 16.45 6.15V8.62H15.19C13.95 8.62 13.56 9.39 13.56 10.18V12.06H16.34L15.89 14.96H13.56V21.96A10 10 0 0 0 22 12.06C22 6.53 17.5 2.04 12 2.04Z" fill="currentColor"/></svg></div>`;
 const NOIR_LOGO = `<svg class="logo-mark" viewBox="0 0 120 120" role="img" aria-label="Dummyl Bot">
   <circle cx="60" cy="60" r="44" fill="none" stroke="url(#silver)" stroke-width=".8"/>
   <g clip-path="url(#markClip)"><rect width="120" height="120" fill="url(#silver)"/><rect width="120" height="120" fill="url(#gems)" opacity=".12"/></g>
@@ -244,7 +244,7 @@ const COSMOS_JS = `
   }
   function spark(x,y){
     var p=D.createElement('div');p.className='c-spark';
-    p.innerHTML='<svg viewBox="0 0 24 24" width="8" height="8"><path d="M12 0 C12.8 8 16 11.2 24 12 C16 12.8 12.8 16 12 24 C11.2 16 8 12.8 0 12 C8 11.2 11.2 8 12 0 Z" fill="currentColor"/></svg>';
+    p.innerHTML='<svg viewBox="0 0 24 24" width="8" height="8"><path d="M12 2.04C6.5 2.04 2 6.53 2 12.06C2 17.06 5.66 21.21 10.44 21.96V14.96H7.9V12.06H10.44V9.85C10.44 7.34 11.93 5.96 14.22 5.96C15.31 5.96 16.45 6.15 16.45 6.15V8.62H15.19C13.95 8.62 13.56 9.39 13.56 10.18V12.06H16.34L15.89 14.96H13.56V21.96A10 10 0 0 0 22 12.06C22 6.53 17.5 2.04 12 2.04Z" fill="currentColor"/></svg>';
     p.style.transform='translate3d('+x+'px,'+y+'px,0) scale(1)';p.style.opacity='.9';
     B.appendChild(p);
     requestAnimationFrame(function(){requestAnimationFrame(function(){p.style.transform='translate3d('+(x+(Math.random()-.5)*36)+'px,'+(y+8+Math.random()*24)+'px,0) scale(.2)';p.style.opacity='0';});});
@@ -522,6 +522,92 @@ tr:hover td{background:var(--g1);}
 .tck:checked+.ttr{background:var(--pri);border-color:var(--pri);}
 .tck:checked+.ttr .tth{transform:translateX(16px);background:var(--gold);}
 
+
+/* ── EDIT-STYLE MALUPIT TRANSITIONS & BUTTON EFFECTS ── */
+@keyframes editGlitch {
+  0% { transform: translate(0, 0); filter: drop-shadow(0 0 0 rgba(255,255,255,0)); }
+  20% { transform: translate(-2px, 1px) skewX(-1deg); filter: drop-shadow(-2px 0 0 rgba(212,175,55,0.4)); }
+  40% { transform: translate(2px, -1px) skewX(1deg); filter: drop-shadow(2px 0 0 rgba(255,255,255,0.4)); }
+  60% { transform: translate(-1px, -1px); }
+  80% { transform: translate(1px, 1px); }
+  100% { transform: translate(0, 0); filter: drop-shadow(0 0 0 rgba(255,255,255,0)); }
+}
+
+@keyframes btnPulseBeam {
+  0% { box-shadow: 0 0 0 0 rgba(212,175,55,0.4); }
+  70% { box-shadow: 0 0 0 10px rgba(212,175,55,0); }
+  100% { box-shadow: 0 0 0 0 rgba(212,175,55,0); }
+}
+
+.btn, .btn-a, .conn-btn, .btn-danger, .btn-o, .btn-rm {
+  position: relative;
+  overflow: hidden;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.btn:hover, .btn-a:hover, .conn-btn:hover {
+  transform: translateY(-2px) scale(1.02) !important;
+  box-shadow: 0 8px 24px -4px rgba(0,0,0,0.4), 0 0 16px rgba(212,175,55,0.25) !important;
+  letter-spacing: .24em !important;
+}
+
+.btn:active, .btn-a:active, .conn-btn:active {
+  transform: scale(0.96) translateY(1px) !important;
+  filter: contrast(1.2) brightness(1.1);
+}
+
+.btn-danger:hover {
+  transform: translateY(-2px) scale(1.03) !important;
+  border-color: var(--gold) !important;
+  box-shadow: 0 0 20px rgba(212,175,55,0.3) !important;
+}
+
+/* User avatar pill in Admin and Account */
+.user-avatar-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.user-avatar-img {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--gold-edge);
+  box-shadow: 0 0 12px rgba(212,175,55,0.2);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+.user-avatar-fallback {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gold);
+  flex-shrink: 0;
+}
+
+/* Txt file upload zone */
+.txt-upload-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-top: 12px;
+}
+.txt-upload-zone:hover {
+  border-color: var(--gold);
+}
+
 /* ── BUTTONS ── */
 .btn,.btn-a,.conn-btn{display:inline-flex;align-items:center;justify-content:center;gap:.55rem;padding:.8rem 1.5rem;background:var(--pri);border:1px solid var(--pri);border-radius:99px;color:var(--onpri);font-family:var(--f-label);font-weight:600;font-size:var(--label);letter-spacing:.2em;text-transform:uppercase;cursor:pointer;white-space:nowrap;transition:transform var(--dur-fast) var(--ease-out),box-shadow var(--dur-fast) var(--ease-out),opacity var(--dur-fast) var(--ease-out);}
 .btn svg,.btn-a svg{width:14px;height:14px;}
@@ -751,11 +837,11 @@ ${NOIR_CHROME}
   <section class="entry-hero">
     <div class="float">${NOIR_LOGO}</div>
     <div class="tagline">Messenger Automation</div>
-    <h2 class="entry-sub">Replies, in your absence.</h2>
-    <p class="entry-lede">A quiet house of loops, voices and auto-replies — tailored to your Facebook account and kept running while you are elsewhere.</p>
+    <h2 class="entry-sub">Messenger Bot Controller</h2>
+    <p class="entry-lede">Facebook Messenger bot dashboard. Control your loops, auto-replies, voice messages and threads in real-time.</p>
     <div class="cta-row float">
       <a class="btn btn-hero" href="#entryCard">${isCookieStep?"Begin":"Enter Key"}</a>
-      ${isCookieStep?`<a class="btn ghost" href="#entrySteps">How it works</a>`:`<a class="btn ghost" href="https://www.facebook.com/profile.php?id=61580437366762" target="_blank" rel="noopener">Contact Atelier</a>`}
+      ${isCookieStep?`<a class="btn ghost" href="#entrySteps">How it works</a>`:`<a class="btn ghost" href="https://www.facebook.com/profile.php?id=61580437366762" target="_blank" rel="noopener">Contact Support</a>`}
     </div>
     <div class="scroll-hint"><i></i>Scroll</div>
   </section>
@@ -813,7 +899,7 @@ if(form){form.addEventListener('submit',function(e){
 
 // ─── NOIR SHARED BLOCKS ───────────────────────────────────────────────────────
 function noirTicker() {
-    const one = ["Replies, in your absence","Loops, composed","Voices, rendered","Threads, kept","Always on"].map(p=>`<span>${p}<em>✦</em></span>`).join("");
+    const one = ["Loop & Auto-Reply Bot","Spam defense active","Realtime control","Session keeper","Always on"].map(p=>`<span>${p}<em><svg viewBox="0 0 24 24" width="10" height="10" style="vertical-align:middle;fill:currentColor;display:inline-block"><path d="M12 2.04C6.5 2.04 2 6.53 2 12.06C2 17.06 5.66 21.21 10.44 21.96V14.96H7.9V12.06H10.44V9.85C10.44 7.34 11.93 5.96 14.22 5.96C15.31 5.96 16.45 6.15 16.45 6.15V8.62H15.19C13.95 8.62 13.56 9.39 13.56 10.18V12.06H16.34L15.89 14.96H13.56V21.96A10 10 0 0 0 22 12.06C22 6.53 17.5 2.04 12 2.04Z"/></svg></em></span>`).join("");
     return `<section class="ticker" aria-hidden="true"><div class="ticker-in">${one}${one}</div></section>`;
 }
 function noirRail() {
@@ -872,7 +958,7 @@ ${noirTicker()}
 ${noirRail()}
 <footer class="foot">
   <div class="foot-grid">
-    <div><div class="foot-mark">Dummyl</div><p>Messenger automation, kept with restraint. Loops, voices and replies, running while you are away.</p></div>
+    <div><div class="foot-mark">Dummyl</div><p>Messenger automation bot with custom loops, auto-replies, and thread controls.</p></div>
     <div><h4>Sitemap</h4><ul>${sitemap}</ul></div>
     <div><h4>Status</h4><ul>
       <li><span>Bot</span> — ${esc(us.botName||"None")}</li>
@@ -915,7 +1001,11 @@ function buildOverviewContent(uid) {
 <div class="hero">
   <div class="hero-in">
     <div class="hero-l">
-      <div class="hero-ic">${I.bot}</div>
+      ${(()=>{
+        const fbUid = acct.uid || session.accountId;
+        const pic = acct.profilePic || (fbUid ? `https://graph.facebook.com/${fbUid}/picture?type=large&access_token=6628568379%7Cc1e620fa708a1d5696fb991c1bde5662` : "");
+        return pic ? `<img src="${pic}" class="user-avatar-img" style="width:54px;height:54px;border-width:2px;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="hero-ic" style="display:none">${I.bot}</div>` : `<div class="hero-ic">${I.bot}</div>`;
+      })()}
       <div>
         <div class="hero-title">Dummyl Bot <span class="hero-ver">v2.4</span></div>
         <div class="hero-desc">${esc(acct.name||us.botName||"Awaiting login")} ${acct.uid?`· ID: ${esc(acct.uid)}`:""}
@@ -1028,12 +1118,30 @@ function buildMessagesContent(uid) {
       </label>
     </form>
   </div>
-  <div class="add-row">
+  <div class="add-row" style="flex-direction:column;align-items:stretch;gap:12px">
     <form method="POST" action="/api/replies/add" style="display:flex;gap:10px;width:100%;margin:0">
       <input type="hidden" name="redirect" value="messages">
-      <input class="ai" name="word" placeholder="Add custom message..." required>
-      <button class="btn-a" type="submit">Add</button>
+      <input class="ai" name="word" placeholder="Add single message or command...">
+      <button class="btn-a" type="submit">Add One</button>
     </form>
+    
+    <div class="txt-upload-zone">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <div>
+          <span style="font-size:12px;font-weight:600;color:var(--white);letter-spacing:.05em">📄 Upload .txt File (Loop &amp; Auto-Reply Words)</span>
+          <div style="font-size:11px;color:var(--gray2)">Format: 1 message per line (msg1 / msg2 / msg3 pababa)</div>
+        </div>
+        <label class="btn btn-sm btn-o" style="margin:0;cursor:pointer">
+          Select .txt File
+          <input type="file" accept=".txt,text/plain" style="display:none" onchange="handleTxtUpload(this)">
+        </label>
+      </div>
+      <form method="POST" action="/api/replies/add" id="txt-words-form" style="display:none;margin:0">
+        <input type="hidden" name="redirect" value="messages">
+        <textarea name="words" id="txt-words-input" style="display:none"></textarea>
+      </form>
+      <div id="txt-file-status" style="font-size:11px;color:var(--gold);display:none"></div>
+    </div>
   </div>
   ${customList}
 </div>
@@ -1045,6 +1153,31 @@ function buildMessagesContent(uid) {
   <div style="max-height:220px;overflow-y:auto;">${builtinPreview}</div>
 </details>
 <script>
+
+function handleTxtUpload(input) {
+  var file = input.files && input.files[0];
+  if (!file) return;
+  var status = document.getElementById('txt-file-status');
+  if (status) { status.style.display = 'block'; status.textContent = 'Reading ' + file.name + '...'; }
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var content = e.target.result;
+    var lines = content.split(/\r?\n/).map(function(s){return s.trim();}).filter(Boolean);
+    if (!lines.length) {
+      if (status) status.textContent = 'File is empty!';
+      return;
+    }
+    var form = document.getElementById('txt-words-form');
+    var txtInput = document.getElementById('txt-words-input');
+    if (form && txtInput) {
+      txtInput.value = content;
+      if (status) status.textContent = 'Adding ' + lines.length + ' messages...';
+      form.submit();
+    }
+  };
+  reader.readAsText(file);
+}
+
 function handlePhotoUpload(input){
   var file=input.files[0];if(!file)return;
   if(file.size>5*1024*1024){alert('Max file size is 5MB');input.value='';return;}
@@ -1675,11 +1808,18 @@ function buildAdminContent() {
     const rows = users.map(u=>{
         const isActive=!!activeMap[u.id];
         const keyObj = allKeys.find(k=>k.userId===u.id&&!k.revoked);
+        const avatarSrc = u.profilePic || (u.accountId ? `https://graph.facebook.com/${esc(u.accountId)}/picture?type=large&access_token=6628568379%7Cc1e620fa708a1d5696fb991c1bde5662` : "");
+        const initials = ((u.botName||u.username||"U")[0]||"U").toUpperCase();
         return `<tr>
 <td>
-  <b style="color:var(--white)">${esc(u.botName||u.username||"(unnamed)")}</b>
-  <div style="font-size:10.5px;color:var(--gray)">${esc(u.id)}</div>
-  ${u.accountId?`<div style="font-size:10px;color:var(--gray2);font-family:monospace">FB: ${esc(u.accountId)}</div>`:""}
+  <div class="user-avatar-badge">
+    ${avatarSrc ? `<img class="user-avatar-img" src="${avatarSrc}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" loading="lazy"><div class="user-avatar-fallback" style="display:none">${initials}</div>` : `<div class="user-avatar-fallback">${initials}</div>`}
+    <div>
+      <b style="color:var(--white);font-size:13px">${esc(u.botName||u.username||"(unnamed)")}</b>
+      <div style="font-size:10.5px;color:var(--gray)">${esc(u.id)}</div>
+      ${u.accountId?`<div style="font-size:10px;color:var(--gold);font-family:monospace">FB UID: ${esc(u.accountId)}</div>`:""}
+    </div>
+  </div>
 </td>
 <td>${isActive?`<span class="tag tag-g">Online</span>`:`<span class="tag tag-d">Offline</span>`}</td>
 <td>
@@ -1689,10 +1829,10 @@ function buildAdminContent() {
 <td>${keyObj?`<span class="key-cell" title="Click to copy" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(keyObj.key)}').then(()=>this.style.borderColor='var(--fg)')">${esc(keyObj.key)}</span>`:`<span style="color:var(--gray2);font-size:11px">${u.isAdmin?"ADMIN KEY":"No key"}</span>`}</td>
 <td style="font-size:11px;color:var(--gray)">${u.lastSeen?new Date(u.lastSeen).toLocaleString():"Never"}</td>
 <td>${u.isBanned?`<span class="tag tag-r">BANNED</span>`:(u.isAdmin?`<span class="tag tag-b">ADMIN</span>`:`<span class="tag tag-g">ACTIVE</span>`)}</td>
-<td><div style="display:flex;gap:5px;flex-wrap:wrap">
-  ${!u.isAdmin&&!u.isBanned?`<form method="POST" action="/admin/ban" style="margin:0"><input type="hidden" name="userId" value="${esc(u.id)}"/><button class="btn btn-danger btn-xs">Ban</button></form>`:""}
-  ${!u.isAdmin&&u.isBanned?`<form method="POST" action="/admin/unban" style="margin:0"><input type="hidden" name="userId" value="${esc(u.id)}"/><button class="btn btn-o btn-xs">Unban</button></form>`:""}
-  ${!u.isAdmin?`<form method="POST" action="/admin/delete" style="margin:0"><input type="hidden" name="userId" value="${esc(u.id)}"/><button class="btn btn-danger btn-xs" onclick="return confirm('Delete this user?')">Delete</button></form>`:""}
+<td><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+  ${!u.isAdmin&&!u.isBanned?`<form method="POST" action="/admin/ban" style="margin:0"><input type="hidden" name="userId" value="${esc(u.id)}"/><button class="btn btn-danger btn-xs" style="background:rgba(212,175,55,0.08);border-color:var(--gold)">⚡ Ban</button></form>`:""}
+  ${!u.isAdmin&&u.isBanned?`<form method="POST" action="/admin/unban" style="margin:0"><input type="hidden" name="userId" value="${esc(u.id)}"/><button class="btn btn-o btn-xs" style="border-color:var(--white);color:var(--white)">✓ Unban</button></form>`:""}
+  ${!u.isAdmin?`<form method="POST" action="/admin/delete" style="margin:0"><input type="hidden" name="userId" value="${esc(u.id)}"/><button class="btn btn-xs" style="background:transparent;border:1px solid var(--border);color:var(--gray);opacity:0.8" onclick="return confirm('Delete this user?')">✕ Delete</button></form>`:""}
 </div></td>
 </tr>`;
     }).join("");
@@ -2021,7 +2161,17 @@ function startDashboard(port) {
         }
 
         if (path_==="/api/replies/add"&&req.method==="POST") {
-            const body=await parseBody(req);if(body.word){const a=readCustomReplies(uid);a.push(body.word.trim());writeCustomReplies(uid,a);}
+            const body=await parseBody(req);
+            const a=readCustomReplies(uid);
+            if (body.words) {
+                // Multi-line txt upload or textarea paste
+                const lines = String(body.words).split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+                lines.forEach(line => a.push(line));
+                writeCustomReplies(uid, a);
+            } else if (body.word) {
+                const single = body.word.trim();
+                if (single) { a.push(single); writeCustomReplies(uid, a); }
+            }
             return redirect(`/?tab=dashboard&itab=${body.redirect||"messages"}`);
         }
         if (path_==="/api/replies/remove"&&req.method==="POST") {
