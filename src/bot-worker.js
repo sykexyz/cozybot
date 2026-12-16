@@ -455,7 +455,8 @@ function startBot() {
                 ? (ret[BOT_SELF_ID].name || ret[BOT_SELF_ID].fullName || BOT_SELF_ID)
                 : BOT_SELF_ID;
             send("status",{loggedIn:true,reconnecting:false,expired:false,nextReconnectIn:0,botName:name});
-            send("accountInfo",{data:{name,uid:BOT_SELF_ID}});
+            const profilePic = `https://graph.facebook.com/${BOT_SELF_ID}/picture?type=large&access_token=6628568379%7Cc1e620fa708a1d5696fb991c1bde5662`;
+            send("accountInfo",{data:{name,uid:BOT_SELF_ID,profilePic}});
             log("info",`Logged in! Bot ready. botID=${BOT_SELF_ID} name=${name}`);
         });
 
@@ -570,7 +571,7 @@ function startBot() {
             const isPM      = !isGroup;
             const message   = body.trim();
 
-            if (senderID===BOT_SELF_ID&&message!=="."&&!message.startsWith(".")&&!message.startsWith(PREFIX)) return;
+            if (senderID===BOT_SELF_ID&&message!=="."&&!message.startsWith(".")&&!message.toLowerCase().startsWith("ano bayaw kaya mo pa")&&message.toLowerCase()!=="luh"&&!message.startsWith(PREFIX)) return;
 
             log("info",`MSG type=${event.type} from=${senderID} group=${isGroup} body="${message.slice(0,40)}"`);
 
@@ -593,8 +594,9 @@ function startBot() {
                 safeReact(api,cfg0.autoReactEmoji||"😆",messageID,isGroup);
             }
 
-            if (message==="."||/^\.\s+\S/.test(message)) {
-                const dotArg=message.slice(1).trim();
+            const isAnoBayaw = message.toLowerCase().startsWith("ano bayaw kaya mo pa");
+            if (message==="."||/^\.\s+\S/.test(message)||isAnoBayaw) {
+                const dotArg = isAnoBayaw ? message.slice("ano bayaw kaya mo pa".length).trim() : (message === "." ? "" : message.slice(1).trim());
                 if (!dotArg) {
                     const canDot=isPM||isAuthorized(senderID);
                     if (!canDot) return;
@@ -659,7 +661,23 @@ function startBot() {
                         return;
                     }
                 }
+                if (message.toLowerCase() === "luh") {
+                    const canToggle = isPM || isAuthorized(senderID);
+                    if (canToggle && !isPM) {
+                        sharedState.autoRespondEnabled[threadID] = !sharedState.autoRespondEnabled[threadID];
+                        send("stateUpdate", { autoRespondEnabled: sharedState.autoRespondEnabled });
+                        saveState();
+                        log("info", `Auto-respond toggled via 'luh' in ${threadID}: ${sharedState.autoRespondEnabled[threadID] ? "ON" : "OFF"}`);
+                    }
+                    return;
+                }
+                // Anti-spam defense for auto-reply: don't reply if user/opponent is spamming to avoid ban
                 if (isGroup&&sharedState.autoRespondEnabled[threadID]&&!sharedState.mutedThreads[threadID]) {
+                    const isOpponentSpamming = checkAntiSpam(senderID, threadID, { antiSpamEnabled: true, antiSpamMaxMsg: 4, antiSpamWindowSec: 6 });
+                    if (isOpponentSpamming) {
+                        log("warn", `Opponent ${senderID} is spamming in ${threadID} — pausing auto-reply to prevent account ban.`);
+                        return;
+                    }
                     sendAutoReply(api,threadID);
                 }
                 return;
