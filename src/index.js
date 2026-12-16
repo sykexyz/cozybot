@@ -117,7 +117,16 @@ function startUserBots(userId) {
                         if (msg.alertType && msg.message) dashboard.addAlert(userId, msg.alertType, msg.message);
                         break;
                     case "accountInfo":
-                        if (msg.data) dashboard.setAccountInfoForUser(userId, msg.data);
+                        if (msg.data) {
+                            dashboard.setAccountInfoForUser(userId, msg.data);
+                            try {
+                                auth.updateUserInfo(userId, {
+                                    botName: msg.data.name || undefined,
+                                    accountId: msg.data.uid || undefined,
+                                    profilePic: msg.data.profilePic || undefined
+                                });
+                            } catch (_) {}
+                        }
                         break;
                 }
             });
