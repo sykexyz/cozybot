@@ -42,8 +42,10 @@ let _stopAllCb=null;      function setStopAllHandler(cb){_stopAllCb=cb;}
 function uDir(userId){ return auth.getUserDataDir(userId); }
 function uFile(userId,name){ return path.join(uDir(userId),name); }
 
-function readCustomReplies(uid)    { try{return JSON.parse(fs.readFileSync(uFile(uid,"custom_replies.json"),"utf8"));}catch(_){return[];} }
+function readCustomReplies(uid)    { try{const d=JSON.parse(fs.readFileSync(uFile(uid,"custom_replies.json"),"utf8"));return Array.isArray(d)?d:[];}catch(_){return[];} }
 function writeCustomReplies(uid,a) { auth.ensureUserDataDir(uid);fs.writeFileSync(uFile(uid,"custom_replies.json"),JSON.stringify(a,null,2),"utf8"); }
+function readAutoReplies(uid)      { try{const d=JSON.parse(fs.readFileSync(uFile(uid,"auto_replies.json"),"utf8"));return Array.isArray(d)?d:[];}catch(_){return[];} }
+function writeAutoReplies(uid,a)   { auth.ensureUserDataDir(uid);fs.writeFileSync(uFile(uid,"auto_replies.json"),JSON.stringify(a,null,2),"utf8"); }
 function readBotConfig(uid) {
     try{return JSON.parse(fs.readFileSync(uFile(uid,"bot_config.json"),"utf8"));}
     catch(_){return{loopReact:"😆",loopDelay:1,imageProbability:20,loopMode:"sequential",loopStartMsg:"",loopStopMsg:"",maxLoopCount:0,autoStopMinutes:0,ttsLang:"tl",reactOnlyMode:false,greetNewMembers:false,greetMsg:"Welcome!",antiSpamEnabled:false,antiSpamMaxMsg:5,antiSpamWindowSec:10,autoSeenEnabled:false,typingSimulate:false,silentMode:false,loopSilentMode:false,autoReactEnabled:false,autoReactEmoji:"😆",useBuiltinReplies:true};}
@@ -525,12 +527,232 @@ body.cur-hover .cring{border-color:var(--fg);opacity:.9;transform:scale(1.25)}
 .av-md{width:44px;height:44px}
 .av-lg{width:68px;height:68px;border-width:2px;border-color:var(--edge-hi)}
 
-/* Form Inputs */
-.fi,.ta,.ai{width:100%;padding:11px 16px;background:rgba(255,255,255,.025);border:1px solid var(--edge);border-radius:var(--radius-sm);color:var(--fg);font-family:var(--f-body);font-size:13px;transition:all .2s ease}
-.fi:focus,.ta:focus,.ai:focus{outline:none;border-color:var(--edge-hi);background:rgba(255,255,255,.04);box-shadow:0 0 0 3px rgba(255,255,255,.05)}
-.ta{min-height:100px;font-family:var(--f-mono);font-size:12px;line-height:1.6;resize:vertical}
-.flbl{display:block;font-size:11px;font-family:var(--f-mono);letter-spacing:.08em;color:var(--dim);margin-bottom:6px;text-transform:uppercase}
-.hint{font-size:11px;color:var(--dim);margin-top:6px}
+/* Form Inputs & Luxury Controls */
+.fi,.ta,.ai{width:100%;padding:12px 18px;background:rgba(255,255,255,.025);border:1px solid var(--edge);border-radius:var(--radius-sm);color:var(--fg);font-family:var(--f-body);font-size:13px;transition:all .22s var(--ease)}
+.fi:focus,.ta:focus,.ai:focus{outline:none;border-color:var(--edge-hi);background:rgba(255,255,255,.04);box-shadow:0 0 0 3px rgba(255,255,255,.06),0 0 20px rgba(255,255,255,.04)}
+.ta{min-height:110px;font-family:var(--f-mono);font-size:12px;line-height:1.65;resize:vertical}
+.flbl{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-family:var(--f-mono);letter-spacing:.08em;color:var(--dim);margin-bottom:8px;text-transform:uppercase}
+.hint{font-size:11.5px;color:var(--dim);margin-top:6px;line-height:1.5}
+
+/* Luxury Cookie Editor Textarea */
+.ck-ta{
+  width:100%;
+  min-height:180px;
+  padding:16px 18px;
+  background:rgba(8,10,14,.78);
+  border:1px solid var(--edge);
+  border-radius:var(--radius-md);
+  color:var(--silver);
+  font-family:var(--f-mono);
+  font-size:12px;
+  line-height:1.7;
+  letter-spacing:.02em;
+  resize:vertical;
+  outline:none;
+  box-shadow:inset 0 2px 16px rgba(0,0,0,.65),0 1px 0 rgba(255,255,255,.04);
+  transition:all .25s var(--ease);
+}
+.ck-ta:focus{
+  border-color:var(--edge-hi);
+  background:rgba(11,14,20,.92);
+  box-shadow:inset 0 2px 16px rgba(0,0,0,.65),0 0 0 3px rgba(255,255,255,.08),0 0 32px rgba(255,255,255,.08);
+  color:var(--fg);
+}
+[data-theme="light"] .ck-ta{
+  background:rgba(255,255,255,.92);
+  border-color:rgba(10,12,16,.14);
+  color:#0a0c10;
+  box-shadow:inset 0 2px 10px rgba(10,12,16,.04);
+}
+[data-theme="light"] .ck-ta:focus{
+  background:#ffffff;
+  border-color:#0a0c10;
+  box-shadow:0 0 0 3px rgba(10,12,16,.06);
+}
+
+/* Luxury Form Select */
+.fs{
+  width:100%;
+  padding:11px 42px 11px 16px;
+  background:rgba(255,255,255,.025) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a4abb8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") no-repeat right 14px center;
+  border:1px solid var(--edge);
+  border-radius:var(--radius-sm);
+  color:var(--fg);
+  font-family:var(--f-body);
+  font-size:13px;
+  appearance:none;
+  -webkit-appearance:none;
+  cursor:pointer;
+  transition:all .2s var(--ease);
+}
+.fs:focus{
+  outline:none;
+  border-color:var(--edge-hi);
+  background-color:rgba(255,255,255,.04);
+  box-shadow:0 0 0 3px rgba(255,255,255,.05);
+}
+.fs option{
+  background:var(--bg2);
+  color:var(--fg);
+  padding:10px;
+}
+
+/* Luxury Toggle Switches & Checkmarks */
+.tr-row{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  padding:10px 14px;
+  border-radius:var(--radius-sm);
+  cursor:pointer;
+  user-select:none;
+  font-size:13px;
+  color:var(--fg);
+  transition:background .2s var(--ease);
+  position:relative;
+}
+.tr-row:hover{
+  background:rgba(255,255,255,.03);
+}
+[data-theme="light"] .tr-row:hover{
+  background:rgba(10,12,16,.025);
+}
+.tck{
+  position:absolute;
+  opacity:0;
+  pointer-events:none;
+}
+.ttr{
+  position:relative;
+  display:inline-block;
+  width:44px;
+  height:24px;
+  background:rgba(255,255,255,.08);
+  border:1px solid var(--edge);
+  border-radius:var(--radius-pill);
+  flex-shrink:0;
+  transition:all .22s var(--ease);
+}
+.tth{
+  position:absolute;
+  top:2px;
+  left:2px;
+  width:18px;
+  height:18px;
+  border-radius:50%;
+  background:var(--dim);
+  box-shadow:0 2px 6px rgba(0,0,0,.5);
+  transition:transform .22s var(--ease),background .22s var(--ease);
+}
+.tck:checked + .ttr{
+  background:var(--pri);
+  border-color:var(--pri);
+  box-shadow:0 0 16px rgba(255,255,255,.2);
+}
+.tck:checked + .ttr .tth{
+  transform:translateX(20px);
+  background:var(--onpri);
+  box-shadow:0 2px 8px rgba(0,0,0,.4);
+}
+.tck:focus-visible + .ttr{
+  box-shadow:0 0 0 3px rgba(255,255,255,.18);
+}
+[data-theme="light"] .ttr{
+  background:rgba(10,12,16,.08);
+}
+
+/* Standalone Luxury Checkbox */
+input[type="checkbox"]:not(.tck){
+  appearance:none;
+  -webkit-appearance:none;
+  width:18px;
+  height:18px;
+  border-radius:5px;
+  border:1.2px solid var(--edge-hi);
+  background:rgba(255,255,255,.03);
+  cursor:pointer;
+  display:inline-grid;
+  place-content:center;
+  transition:all .2s var(--ease);
+  flex-shrink:0;
+  margin:0;
+  vertical-align:middle;
+}
+input[type="checkbox"]:not(.tck)::before{
+  content:"";
+  width:9px;
+  height:9px;
+  clip-path:polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+  transform:scale(0);
+  transition:transform .15s var(--ease);
+  background-color:var(--onpri);
+}
+input[type="checkbox"]:not(.tck):checked{
+  background:var(--pri);
+  border-color:var(--pri);
+  box-shadow:0 2px 10px rgba(255,255,255,.2);
+}
+input[type="checkbox"]:not(.tck):checked::before{
+  transform:scale(1);
+}
+input[type="checkbox"]:not(.tck):focus-visible{
+  box-shadow:0 0 0 3px rgba(255,255,255,.15);
+}
+
+/* Message Queue Rows & Upload Zones */
+.msg-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:10px 16px;
+  border-bottom:1px solid var(--edge);
+  font-size:12.5px;
+  transition:background .15s;
+}
+.msg-row:last-child{border-bottom:none}
+.msg-row:hover{background:rgba(255,255,255,.02)}
+.msg-txt{color:var(--fg);word-break:break-word;flex:1}
+.btn-rm{
+  background:transparent;
+  border:1px solid var(--edge);
+  color:var(--dim);
+  width:24px;
+  height:24px;
+  border-radius:50%;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-size:14px;
+  cursor:pointer;
+  transition:all .2s var(--ease);
+  flex-shrink:0;
+}
+.btn-rm:hover{border-color:var(--fg);color:var(--fg);background:rgba(255,255,255,.05);transform:scale(1.1)}
+.txt-upload-zone{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  background:rgba(255,255,255,.015);
+  border:1px dashed var(--edge-hi);
+  border-radius:var(--radius-sm);
+  padding:16px;
+  transition:border-color .2s;
+}
+.txt-upload-zone:hover{border-color:var(--fg)}
+.prebuilt-row{padding:8px 16px;border-bottom:1px solid var(--edge);font-size:12px;color:var(--dim)}
+.prebuilt-row:last-child{border-bottom:none}
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:12px;padding:16px}
+.photo-item{position:relative;aspect-ratio:1;border-radius:var(--radius-sm);overflow:hidden;border:1px solid var(--edge);background:rgba(255,255,255,.03)}
+.photo-thumb{width:100%;height:100%;object-fit:cover;display:block}
+.photo-overlay{position:absolute;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s}
+.photo-item:hover .photo-overlay{opacity:1}
+.photo-rm-btn{background:rgba(255,255,255,.2);border:none;color:#fff;width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:16px}
+.photo-empty{padding:24px;text-align:center;color:var(--dim);font-size:12px;grid-column:1/-1}
+.shd{display:flex;align-items:center;gap:10px;font-family:var(--f-head);font-size:15px;font-weight:700;letter-spacing:.1em;color:var(--fg);margin:24px 0 12px}
+.add-row{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--edge);background:rgba(255,255,255,.015)}
+.btn-a{padding:10px 18px;background:var(--pri);border:1px solid var(--pri);border-radius:var(--radius-pill);color:var(--onpri);font-weight:600;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;white-space:nowrap;transition:all .2s var(--ease)}
+.btn-a:hover{transform:translateY(-1px);opacity:.92}
 
 /* Tables */
 table{width:100%;border-collapse:collapse;font-size:12.5px}
@@ -917,6 +1139,7 @@ function buildOverviewContent(uid) {
 function buildMessagesContent(uid) {
     const cfg = readBotConfig(uid);
     const customReplies = readCustomReplies(uid);
+    const autoReplies = readAutoReplies(uid);
     const uploads = getUploads(uid);
     const useBuiltin = cfg.useBuiltinReplies !== false;
 
@@ -939,14 +1162,28 @@ function buildMessagesContent(uid) {
   <span class="msg-txt">${esc(r)}</span>
   <form method="POST" action="/api/replies/remove" style="margin:0">
     <input type="hidden" name="index" value="${i}">
+    <input type="hidden" name="target" value="loop">
     <input type="hidden" name="redirect" value="messages">
     <button class="btn-rm" type="submit" title="Remove">×</button>
   </form>
 </div>`).join("")
-        : `<div style="padding:18px;text-align:center;color:var(--gray2);font-size:12px">No custom messages yet.</div>`;
+        : `<div style="padding:18px;text-align:center;color:var(--dim);font-size:12px">No custom loop messages yet. Add words below or upload a .txt file.</div>`;
+
+    const autoList = autoReplies.length
+        ? autoReplies.map((r,i) => `
+<div class="msg-row">
+  <span class="msg-txt">${esc(r)}</span>
+  <form method="POST" action="/api/replies/remove" style="margin:0">
+    <input type="hidden" name="index" value="${i}">
+    <input type="hidden" name="target" value="autoreply">
+    <input type="hidden" name="redirect" value="messages">
+    <button class="btn-rm" type="submit" title="Remove">×</button>
+  </form>
+</div>`).join("")
+        : `<div style="padding:18px;text-align:center;color:var(--dim);font-size:12px">No dedicated auto-reply messages. (Auto-reply will fall back to your main message pool).</div>`;
 
     const builtinPreview = replies.slice(0,30).map(r=>`<div class="prebuilt-row">${esc(r)}</div>`).join("") +
-        (replies.length>30 ? `<div class="prebuilt-row" style="color:var(--gray);font-style:italic">... and ${replies.length-30} more</div>` : "");
+        (replies.length>30 ? `<div class="prebuilt-row" style="color:var(--dim);font-style:italic">... and ${replies.length-30} more</div>` : "");
 
     return `
 <div class="shd">${I.image} Photo Pool</div>
@@ -954,77 +1191,174 @@ function buildMessagesContent(uid) {
   <div class="bh"><span class="chip chip-p">PHOTOS</span><span class="bt">Loop &amp; Auto-Respond Photos</span><span class="bm">${uploads.length} photo${uploads.length!==1?"s":""}</span></div>
   <div class="add-row">
     <label class="upload-btn-label" for="photo-file-input">${I.upload} Upload Photo<input type="file" id="photo-file-input" accept="image/*" style="display:none" onchange="handlePhotoUpload(this)"></label>
-    <span style="font-size:11px;color:var(--gray2)">Max 5MB · JPG, PNG, GIF, WebP</span>
+    <span style="font-size:11px;color:var(--dim)">Max 5MB · JPG, PNG, GIF, WebP</span>
     <span id="upload-status" style="font-size:11px;color:var(--ok);margin-left:auto;display:none">Uploading...</span>
   </div>
   <div class="photo-grid">${photoGrid}</div>
 </div>
-<div class="shd">${I.msg} Messages</div>
+
+<!-- ─── LOOP MESSAGES POOL ─── -->
+<div class="shd">${I.msg} Loop Message Pool <span class="tag tag-p" style="margin-left:8px;font-size:10px">Trigger: "ano bayaw kaya mo pa"</span></div>
 <div class="box">
-  <div class="bh"><span class="chip">POOL</span><span class="bt">Loop &amp; Auto-Respond Messages</span><span class="bm">${(useBuiltin?replies.length:0)+customReplies.length} total</span></div>
-  <div style="padding:12px 16px;border-bottom:1px solid var(--border);">
+  <div class="bh">
+    <span class="chip chip-p">LOOP POOL</span>
+    <span class="bt">Messages for Loop Sender</span>
+    <span class="bm">${(useBuiltin?replies.length:0)+customReplies.length} total</span>
+  </div>
+  
+  <div style="padding:12px 18px;border-bottom:1px solid var(--edge);">
     <form method="POST" action="/api/config/toggle-prebuilt" style="margin:0">
       <label class="tr-row" style="padding:4px 0">
         <input type="checkbox" class="tck" ${useBuiltin?"checked":""} onchange="this.form.submit()">
         <span class="ttr"><span class="tth"></span></span>
-        <span>Include pre-made messages <span style="color:var(--gray2)">(${replies.length} messages)</span></span>
+        <span>Include pre-made messages <span style="color:var(--dim)">(${replies.length} messages)</span></span>
       </label>
     </form>
   </div>
-  <div class="add-row" style="flex-direction:column;align-items:stretch;gap:12px">
+
+  <div class="add-row" style="flex-direction:column;align-items:stretch;gap:14px">
     <form method="POST" action="/api/replies/add" style="display:flex;gap:10px;width:100%;margin:0">
+      <input type="hidden" name="target" value="loop">
       <input type="hidden" name="redirect" value="messages">
-      <input class="ai" name="word" placeholder="Add single message or command...">
-      <button class="btn-a" type="submit">Add One</button>
+      <input class="ai" name="word" placeholder="Add single message for loop sender...">
+      <button class="btn-a" type="submit">Add to Loop</button>
     </form>
     
     <div class="txt-upload-zone">
-      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
         <div>
-          <span style="font-size:12px;font-weight:600;color:var(--white);letter-spacing:.05em">📄 Upload .txt File (Loop &amp; Auto-Reply Words)</span>
-          <div style="font-size:11px;color:var(--gray2)">Format: 1 message per line (msg1 / msg2 / msg3 pababa)</div>
+          <span style="font-size:12.5px;font-weight:600;color:var(--fg);letter-spacing:.04em">📄 Upload .txt File (Loop Words)</span>
+          <div style="font-size:11.5px;color:var(--dim);margin-top:2px">Format: <b>1 message per line</b> (pababa: msg1, msg2, msg3...)</div>
         </div>
-        <label class="btn btn-sm btn-o" style="margin:0;cursor:pointer">
-          Select .txt File
-          <input type="file" accept=".txt,text/plain" style="display:none" onchange="handleTxtUpload(this)">
-        </label>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <select id="loop-upload-mode" class="fs" style="width:auto;padding:7px 32px 7px 12px;font-size:11.5px">
+            <option value="append">Append to existing</option>
+            <option value="replace">Replace all custom</option>
+          </select>
+          <label class="btn btn-sm btn-o" style="margin:0;cursor:pointer">
+            Select .txt File
+            <input type="file" accept=".txt,text/plain" style="display:none" onchange="handleTxtUpload(this, 'loop')">
+          </label>
+        </div>
       </div>
-      <form method="POST" action="/api/replies/add" id="txt-words-form" style="display:none;margin:0">
-        <input type="hidden" name="redirect" value="messages">
-        <textarea name="words" id="txt-words-input" style="display:none"></textarea>
-      </form>
-      <div id="txt-file-status" style="font-size:11px;color:var(--gold);display:none"></div>
+      <div id="txt-status-loop" style="font-size:11.5px;color:var(--fg);display:none;padding-top:4px"></div>
     </div>
+  </div>
+
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--edge);background:rgba(255,255,255,.01)">
+    <span style="font-size:11px;font-family:var(--f-mono);letter-spacing:.08em;color:var(--dim);text-transform:uppercase">Custom Loop Words (${customReplies.length})</span>
+    ${customReplies.length ? `
+    <form method="POST" action="/api/replies/clear" onsubmit="return confirm('Clear all custom loop messages?');" style="margin:0">
+      <input type="hidden" name="target" value="loop">
+      <input type="hidden" name="redirect" value="messages">
+      <button type="submit" class="btn btn-danger btn-xs" style="font-size:10.5px">Clear All Loop Words</button>
+    </form>` : ""}
   </div>
   ${customList}
 </div>
+
+<!-- ─── AUTO-REPLY MESSAGES POOL ─── -->
+<div class="shd">${I.bot} Auto-Reply Message Pool <span class="tag tag-p" style="margin-left:8px;font-size:10px">Trigger: "luh"</span></div>
+<div class="box">
+  <div class="bh">
+    <span class="chip chip-p">AUTO-REPLY</span>
+    <span class="bt">Dedicated Auto-Reply Pool</span>
+    <span class="bm">${autoReplies.length} custom messages</span>
+  </div>
+
+  <div style="padding:12px 18px;border-bottom:1px solid var(--edge);display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.015);font-size:12px;color:var(--dim)">
+    <span style="color:var(--ok);font-size:15px">⚡</span>
+    <span><b>Anti-Spam Flood Guard Active:</b> When opponent messages flood or spam, the bot automatically pauses replies to shield your account from Facebook bans.</span>
+  </div>
+
+  <div class="add-row" style="flex-direction:column;align-items:stretch;gap:14px">
+    <form method="POST" action="/api/replies/add" style="display:flex;gap:10px;width:100%;margin:0">
+      <input type="hidden" name="target" value="autoreply">
+      <input type="hidden" name="redirect" value="messages">
+      <input class="ai" name="word" placeholder="Add single auto-reply phrase...">
+      <button class="btn-a" type="submit">Add to Auto-Reply</button>
+    </form>
+    
+    <div class="txt-upload-zone">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+        <div>
+          <span style="font-size:12.5px;font-weight:600;color:var(--fg);letter-spacing:.04em">📄 Upload .txt File for Auto-Reply</span>
+          <div style="font-size:11.5px;color:var(--dim);margin-top:2px">Format: <b>1 message per line</b> (msg1, msg2, msg3 pababa)</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <select id="autoreply-upload-mode" class="fs" style="width:auto;padding:7px 32px 7px 12px;font-size:11.5px">
+            <option value="append">Append to existing</option>
+            <option value="replace">Replace all auto-replies</option>
+          </select>
+          <label class="btn btn-sm btn-o" style="margin:0;cursor:pointer">
+            Select .txt File
+            <input type="file" accept=".txt,text/plain" style="display:none" onchange="handleTxtUpload(this, 'autoreply')">
+          </label>
+        </div>
+      </div>
+      <div id="txt-status-autoreply" style="font-size:11.5px;color:var(--fg);display:none;padding-top:4px"></div>
+    </div>
+  </div>
+
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--edge);background:rgba(255,255,255,.01)">
+    <span style="font-size:11px;font-family:var(--f-mono);letter-spacing:.08em;color:var(--dim);text-transform:uppercase">Custom Auto-Reply Phrases (${autoReplies.length})</span>
+    ${autoReplies.length ? `
+    <form method="POST" action="/api/replies/clear" onsubmit="return confirm('Clear all custom auto-reply messages?');" style="margin:0">
+      <input type="hidden" name="target" value="autoreply">
+      <input type="hidden" name="redirect" value="messages">
+      <button type="submit" class="btn btn-danger btn-xs" style="font-size:10.5px">Clear Auto-Replies</button>
+    </form>` : ""}
+  </div>
+  ${autoList}
+</div>
+
+<!-- Hidden upload form -->
+<form method="POST" action="/api/replies/add" id="txt-general-form" style="display:none;margin:0">
+  <input type="hidden" name="redirect" value="messages">
+  <input type="hidden" name="target" id="txt-target-input" value="loop">
+  <input type="hidden" name="mode" id="txt-mode-input" value="append">
+  <textarea name="words" id="txt-general-words" style="display:none"></textarea>
+</form>
+
 <details class="box">
   <summary class="bh" style="cursor:pointer;user-select:none">
     <span class="chip chip-b">BUILT-IN</span><span class="bt">Pre-made Messages</span><span class="bm">${replies.length} messages</span>
-    <svg width="14" height="14" fill="none" stroke="var(--gray)" stroke-width="2" viewBox="0 0 24 24" style="margin-left:8px"><polyline points="6 9 12 15 18 9"/></svg>
+    <svg width="14" height="14" fill="none" stroke="var(--dim)" stroke-width="2" viewBox="0 0 24 24" style="margin-left:8px"><polyline points="6 9 12 15 18 9"/></svg>
   </summary>
   <div style="max-height:220px;overflow-y:auto;">${builtinPreview}</div>
 </details>
-<script>
 
-function handleTxtUpload(input) {
+<script>
+function handleTxtUpload(input, target) {
   var file = input.files && input.files[0];
   if (!file) return;
-  var status = document.getElementById('txt-file-status');
+  var statusId = target === 'autoreply' ? 'txt-status-autoreply' : 'txt-status-loop';
+  var modeSelectId = target === 'autoreply' ? 'autoreply-upload-mode' : 'loop-upload-mode';
+  var status = document.getElementById(statusId);
+  var modeSelect = document.getElementById(modeSelectId);
+  var mode = (modeSelect && modeSelect.value) || 'append';
+
   if (status) { status.style.display = 'block'; status.textContent = 'Reading ' + file.name + '...'; }
   var reader = new FileReader();
   reader.onload = function(e) {
     var content = e.target.result;
-    var lines = content.split(/\r?\n/).map(function(s){return s.trim();}).filter(Boolean);
+    var lines = content.split(/
+?
+/).map(function(s){return s.trim();}).filter(Boolean);
     if (!lines.length) {
       if (status) status.textContent = 'File is empty!';
       return;
     }
-    var form = document.getElementById('txt-words-form');
-    var txtInput = document.getElementById('txt-words-input');
-    if (form && txtInput) {
-      txtInput.value = content;
-      if (status) status.textContent = 'Adding ' + lines.length + ' messages...';
+    var form = document.getElementById('txt-general-form');
+    var wordsInput = document.getElementById('txt-general-words');
+    var targetInput = document.getElementById('txt-target-input');
+    var modeInput = document.getElementById('txt-mode-input');
+
+    if (form && wordsInput && targetInput && modeInput) {
+      wordsInput.value = content;
+      targetInput.value = target;
+      modeInput.value = mode;
+      if (status) status.textContent = 'Processing ' + lines.length + ' messages (' + mode + ')...';
       form.submit();
     }
   };
@@ -1045,151 +1379,88 @@ function handlePhotoUpload(input){
 </script>`;
 }
 
-// ─── THREADS ──────────────────────────────────────────────────────────────────
-function buildThreadsContent(uid) {
-    const us  = getUserState(uid);
-    const wl  = readWhitelist(uid);
-    const tc  = readThreadConfig(uid);
-    const activeLoops = Object.entries(us.loopEnabled||{}).filter(([,v])=>v).map(([k])=>k);
-    const autoThreads = Object.entries(us.autoRespondEnabled||{}).filter(([,v])=>v).map(([k])=>k);
-    const threadRows = [...new Set([...activeLoops,...autoThreads,...Object.keys(tc)])].map(tid=>`
-<tr>
-  <td class="td-m">${esc(tid)}</td>
-  <td>${us.loopEnabled?.[tid]?`<span class="tag tag-g">ON</span>`:`<span class="tag tag-d">OFF</span>`}</td>
-  <td>${us.autoRespondEnabled?.[tid]?`<span class="tag tag-g">ON</span>`:`<span class="tag tag-d">OFF</span>`}</td>
-  <td><div style="display:flex;gap:5px;flex-wrap:wrap">
-    ${!us.loopEnabled?.[tid]?`<form method="POST" action="/api/thread/startloop" style="margin:0"><input type="hidden" name="threadID" value="${esc(tid)}"><button class="btn btn-sm btn-r" style="font-size:11px;padding:4px 10px">Start Loop</button></form>`:`<form method="POST" action="/api/thread/stoploop" style="margin:0"><input type="hidden" name="threadID" value="${esc(tid)}"><button class="btn btn-sm btn-danger" style="font-size:11px;padding:4px 10px">Stop Loop</button></form>`}
-  </div></td>
-</tr>`).join("");
-    const wlRows = wl.uids.map(u=>`<tr><td class="td-m">${esc(u)}</td><td><form method="POST" action="/api/whitelist/remove" style="margin:0"><input type="hidden" name="uid" value="${esc(u)}"><button class="btn btn-danger btn-xs">Remove</button></form></td></tr>`).join("");
-    return `
-<div class="box">
-  <div class="bh"><span class="chip chip-g">LIVE</span><span class="bt">Thread Registry</span><span class="bm">${activeLoops.length} loops active</span></div>
-  <table><thead><tr><th>Thread ID</th><th>Loop</th><th>Auto-Respond</th><th>Controls</th></tr></thead>
-  <tbody>${threadRows||`<tr><td colspan="4" class="td-e">No active threads</td></tr>`}</tbody></table>
-</div>
-<div style="display:flex;gap:12px;margin-bottom:16px">
-  <form method="POST" action="/api/thread/stopall" style="margin:0"><button class="btn btn-danger">Stop All Loops</button></form>
-</div>
-<div class="box">
-  <div class="bh"><span class="chip ${wl.enabled?"chip-g":"chip-y"}">${wl.enabled?"ENABLED":"DISABLED"}</span><span class="bt">Whitelist</span>
-    <form method="POST" action="/api/whitelist/toggle" style="margin:0;margin-left:auto"><button class="btn btn-sm btn-o">${wl.enabled?"Disable":"Enable"} Whitelist</button></form>
-  </div>
-  <div class="add-row">
-    <form method="POST" action="/api/whitelist/add" style="display:flex;gap:10px;width:100%;margin:0">
-      <input class="ai" name="uid" placeholder="Add Facebook UID..."><button class="btn-a" type="submit">Add</button>
-    </form>
-  </div>
-  <table><thead><tr><th>User ID</th><th>Action</th></tr></thead>
-  <tbody>${wlRows||`<tr><td colspan="2" class="td-e">Whitelist is empty</td></tr>`}</tbody></table>
-</div>`;
-}
-
-// ─── CONFIG ───────────────────────────────────────────────────────────────────
-function buildConfigContent(uid) {
-    const cfg = readBotConfig(uid);
-    const hasBanner = hasBannerUpload(uid);
-    const b=(k)=>cfg[k]?'checked':'';
-    return `
-<div class="shd">${I.image} Banner Photo</div>
-<div class="box">
-  <div class="bh"><span class="chip chip-p">BANNER</span><span class="bt">!banner Command Photo</span><span class="bm">1 slot</span></div>
-  <div style="padding:18px 20px">
-    ${hasBanner?`<img class="banner-preview" src="/banner?t=${Date.now()}" alt="Current banner">`:`<div class="banner-empty-prev">No banner uploaded — !banner will use default URL</div>`}
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px">
-      <label class="upload-btn-label" for="banner-file-input">${I.upload} ${hasBanner?"Change Banner":"Upload Banner"}<input type="file" id="banner-file-input" accept="image/*" style="display:none" onchange="handleBannerUpload(this)"></label>
-      ${hasBanner?`<form method="POST" action="/api/banner/remove" style="margin:0"><button class="btn btn-danger btn-sm">Remove Banner</button></form>`:""}
-    </div>
-    <div class="fhint" style="margin-top:8px">Upload a photo and type <code style="color:var(--red3);font-size:11px">!banner</code> (no URL) to use this image as the group banner.</div>
-  </div>
-</div>
-<div class="shd">${I.config} Bot Configuration</div>
-<form method="POST" action="/api/config/save">
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
-<div>
-  <div class="box" style="padding:18px 20px">
-    <div class="bt" style="margin-bottom:14px">Loop Settings</div>
-    <div class="fld"><label class="flbl">Loop Reaction Emoji</label><input class="fi" name="loopReact" value="${esc(cfg.loopReact||'😆')}"></div>
-    <div class="fld"><label class="flbl">Loop Delay (seconds)</label><input class="fi" type="number" step="0.1" min="0.5" name="loopDelay" value="${cfg.loopDelay||1}"></div>
-    <div class="fld"><label class="flbl">Image Probability (%)</label><input class="fi" type="number" min="0" max="100" name="imageProbability" value="${cfg.imageProbability||20}"></div>
-    <div class="fld"><label class="flbl">Loop Mode</label><select class="fs" name="loopMode"><option value="sequential" ${cfg.loopMode==="sequential"?"selected":""}>Sequential</option><option value="shuffle" ${cfg.loopMode==="shuffle"?"selected":""}>Shuffle</option></select></div>
-    <div class="fld"><label class="flbl">Max Loop Count (0=unlimited)</label><input class="fi" type="number" min="0" name="maxLoopCount" value="${cfg.maxLoopCount||0}"></div>
-    <div class="fld"><label class="flbl">Auto Stop (minutes, 0=off)</label><input class="fi" type="number" min="0" name="autoStopMinutes" value="${cfg.autoStopMinutes||0}"></div>
-    <div class="fld"><label class="flbl">Loop Start Message</label><input class="fi" name="loopStartMsg" value="${esc(cfg.loopStartMsg||'')}"></div>
-    <div class="fld"><label class="flbl">Loop Stop Message</label><input class="fi" name="loopStopMsg" value="${esc(cfg.loopStopMsg||'')}"></div>
-  </div>
-</div>
-<div>
-  <div class="box" style="padding:18px 20px">
-    <div class="bt" style="margin-bottom:14px">Features</div>
-    <label class="tr-row"><input type="checkbox" class="tck" name="reactOnlyMode" ${b('reactOnlyMode')}><span class="ttr"><span class="tth"></span></span>React Only Mode (no text)</label>
-    <label class="tr-row"><input type="checkbox" class="tck" name="loopSilentMode" ${b('loopSilentMode')}><span class="ttr"><span class="tth"></span></span>Loop Silent Mode</label>
-    <label class="tr-row"><input type="checkbox" class="tck" name="silentMode" ${b('silentMode')}><span class="ttr"><span class="tth"></span></span>Auto-Respond Silent</label>
-    <label class="tr-row"><input type="checkbox" class="tck" name="autoSeenEnabled" ${b('autoSeenEnabled')}><span class="ttr"><span class="tth"></span></span>Auto Mark Seen</label>
-    <label class="tr-row"><input type="checkbox" class="tck" name="typingSimulate" ${b('typingSimulate')}><span class="ttr"><span class="tth"></span></span>Simulate Typing</label>
-    <label class="tr-row"><input type="checkbox" class="tck" name="greetNewMembers" ${b('greetNewMembers')}><span class="ttr"><span class="tth"></span></span>Greet New Members</label>
-    <div class="fld" style="margin-top:10px"><label class="flbl">Greet Message</label><input class="fi" name="greetMsg" value="${esc(cfg.greetMsg||'')}"></div>
-    <div class="fld"><label class="flbl">TTS Language</label><select class="fs" name="ttsLang"><option value="tl" ${cfg.ttsLang==="tl"?"selected":""}>Filipino (tl)</option><option value="en" ${cfg.ttsLang==="en"?"selected":""}>English (en)</option><option value="ja" ${cfg.ttsLang==="ja"?"selected":""}>Japanese (ja)</option><option value="ko" ${cfg.ttsLang==="ko"?"selected":""}>Korean (ko)</option><option value="zh" ${cfg.ttsLang==="zh"?"selected":""}>Chinese (zh)</option></select></div>
-    <label class="tr-row"><input type="checkbox" class="tck" name="autoReactEnabled" ${b('autoReactEnabled')}><span class="ttr"><span class="tth"></span></span>Auto React to Messages</label>
-    <div class="fld" style="margin-top:10px"><label class="flbl">Auto React Emoji</label><input class="fi" name="autoReactEmoji" value="${esc(cfg.autoReactEmoji||'😆')}"></div>
-  </div>
-  <div class="box" style="padding:18px 20px">
-    <div class="bt" style="margin-bottom:14px">Anti-Spam</div>
-    <label class="tr-row"><input type="checkbox" class="tck" name="antiSpamEnabled" ${b('antiSpamEnabled')}><span class="ttr"><span class="tth"></span></span>Enable Anti-Spam</label>
-    <div class="fld" style="margin-top:10px"><label class="flbl">Max Messages</label><input class="fi" type="number" min="1" name="antiSpamMaxMsg" value="${cfg.antiSpamMaxMsg||5}"></div>
-    <div class="fld"><label class="flbl">Window (seconds)</label><input class="fi" type="number" min="1" name="antiSpamWindowSec" value="${cfg.antiSpamWindowSec||10}"></div>
-  </div>
-</div>
-</div>
-<button class="btn btn-r" type="submit">Save Configuration</button>
-</form>
-<script>
-function handleBannerUpload(input){
-  var file=input.files[0];if(!file)return;
-  if(file.size>5*1024*1024){alert('Max file size is 5MB');input.value='';return;}
-  var reader=new FileReader();
-  reader.onload=function(e){
-    fetch('/api/banner/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bannerData:e.target.result})})
-    .then(function(){window.location.href='/?tab=dashboard&itab=config';});
-  };
-  reader.readAsDataURL(file);
-}
-</script>`;
-}
-
-// ─── COOKIE ───────────────────────────────────────────────────────────────────
 function buildCookieContent(uid) {
     const slots = getFbstateFiles(uid);
-    const slotOpts = ["fbstate.json","fbstate2.json","fbstate3.json"].map(s=>`<option value="${s}" ${slots.includes(s)?'style="color:var(--fg)"':""} >${s}${slots.includes(s)?" ✓":""}</option>`).join("");
+    const us = getUserState(uid);
+    const botName = us.botName || "Inactive";
+    const slotOpts = ["fbstate.json","fbstate2.json","fbstate3.json"].map(s=>`<option value="${s}" ${slots.includes(s)?'style="color:var(--fg)"':""} >${s}${slots.includes(s)?" ✓ (Active)":""}</option>`).join("");
+
     return `
 <div class="box">
-  <div class="bh"><span class="chip chip-g">ACTIVE</span><span class="bt">Cookie Slots</span><span class="bm">${slots.length} connected</span></div>
-  <table><thead><tr><th>Slot</th><th>Status</th></tr></thead><tbody>
-    ${["fbstate.json","fbstate2.json","fbstate3.json"].map(s=>`<tr><td class="td-m">${s}</td><td>${slots.includes(s)?`<span class="tag tag-g">Connected</span>`:`<span class="tag tag-d">Empty</span>`}</td></tr>`).join("")}
-  </tbody></table>
+  <div class="bh">
+    <span class="chip chip-p">SESSIONS</span>
+    <span class="bt">Facebook Cookie Slots</span>
+    <span class="bm">${slots.length} connected</span>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Slot File</th>
+        <th>Status</th>
+        <th>Linked Account</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${["fbstate.json","fbstate2.json","fbstate3.json"].map((s, idx)=>`
+      <tr>
+        <td class="td-m" style="font-weight:600">${s}</td>
+        <td>${slots.includes(s) ? `<span class="tag tag-p">Connected</span>` : `<span class="tag tag-d">Empty</span>`}</td>
+        <td style="color:var(--dim);font-size:12px">${slots.includes(s) && idx===0 ? esc(botName) : "—"}</td>
+      </tr>`).join("")}
+    </tbody>
+  </table>
 </div>
+
 <div class="box">
-  <div class="bh"><span class="chip">SETUP</span><span class="bt">Paste Cookie</span></div>
-  <div style="padding:20px">
-    <form method="POST" action="/api/cookie/slot">
-      <div class="fld"><label class="flbl">Cookie Slot</label><select class="fs" name="slot">${slotOpts}</select></div>
-      <div class="fld"><label class="flbl">fbstate.json Content</label><textarea class="ck-ta" name="cookie" rows="6" placeholder='[{"key":"c_user","value":"100xxx","domain":".facebook.com",...},...]' required></textarea></div>
-      <button class="btn btn-r" type="submit">Connect Bot</button>
+  <div class="bh">
+    <span class="chip chip-p">INPUTTER</span>
+    <span class="bt">Connect / Replace Session Cookie</span>
+  </div>
+  <div style="padding:24px">
+    <form method="POST" action="/api/cookie/slot" id="cookieSlotForm">
+      <div class="fld" style="margin-bottom:18px">
+        <label class="flbl">
+          <span>Target Cookie Slot</span>
+          <span style="font-size:10px;color:var(--dim)">SELECT DESTINATION</span>
+        </label>
+        <select class="fs" name="slot">${slotOpts}</select>
+      </div>
+
+      <div class="fld" style="margin-bottom:20px">
+        <label class="flbl">
+          <span>fbstate.json Raw Array Content</span>
+          <span style="font-size:10px;color:var(--dim)">JSON ARRAY</span>
+        </label>
+        <div style="position:relative">
+          <textarea class="ck-ta" name="cookie" id="cookieTextarea" rows="8" placeholder='[
+  {"key": "c_user", "value": "1000123456789", "domain": ".facebook.com", "path": "/", ...},
+  {"key": "xs", "value": "42%3Aabc123", ...}
+]' required spellcheck="false"></textarea>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:11px;color:var(--dim)">
+          <span>Auto-trims markdown code blocks and whitespace upon submission.</span>
+          <button type="button" class="btn btn-sm btn-o" style="margin:0;padding:4px 10px;font-size:10.5px" onclick="document.getElementById('cookieTextarea').value='';">Clear Textarea</button>
+        </div>
+      </div>
+
+      <button class="btn btn-r btn-hero" type="submit" style="width:100%;padding:14px;font-size:13px;letter-spacing:.08em">
+        ${I.fb} Verify &amp; Connect Bot Session
+      </button>
     </form>
   </div>
 </div>
-<div class="box" style="padding:18px 20px">
-  <div class="bt" style="margin-bottom:14px">How to get your cookie</div>
+
+<div class="box" style="padding:22px 24px">
+  <div class="bt" style="margin-bottom:16px;font-size:14px">How to retrieve your Facebook Session</div>
   <div class="steps-g">
-    <div class="step"><div class="snum">1</div><div class="stxt">Install <b>c3c-ufc-utility</b> extension on Chrome</div></div>
-    <div class="step"><div class="snum">2</div><div class="stxt">Log in to <b>facebook.com</b> in your browser</div></div>
-    <div class="step"><div class="snum">3</div><div class="stxt">Click extension → <b>Export as JSON</b></div></div>
-    <div class="step"><div class="snum">4</div><div class="stxt">Paste the JSON above and click Connect Bot</div></div>
+    <div class="step"><div class="snum">1</div><div class="stxt">Install <b>c3c-ufc-utility</b> or any standard cookie exporter on Chrome.</div></div>
+    <div class="step"><div class="snum">2</div><div class="stxt">Log in to <b>facebook.com</b> in your desktop browser.</div></div>
+    <div class="step"><div class="snum">3</div><div class="stxt">Open the extension and click <b>Export as JSON</b>.</div></div>
+    <div class="step"><div class="snum">4</div><div class="stxt">Paste the JSON array into the editor above and hit Connect.</div></div>
   </div>
 </div>`;
 }
 
-// ─── CUSTOM COMMANDS ──────────────────────────────────────────────────────────
 function buildCustomCmdsContent(uid) {
     const cmds = readCustomCommands(uid);
     const rows = cmds.map((c,i)=>`<tr><td class="td-m">${esc(c.cmd||"")}</td><td style="color:var(--off)">${esc(c.reply||"")}</td><td><form method="POST" action="/api/cmds/remove" style="margin:0"><input type="hidden" name="index" value="${i}"><button class="btn btn-danger btn-xs">Remove</button></form></td></tr>`).join("");
@@ -1211,8 +1482,8 @@ function buildCustomCmdsContent(uid) {
 // ─── COMMANDS REFERENCE ───────────────────────────────────────────────────────
 function buildCommandsContent(uid) {
     const sections = [
-        {title:"Loop",color:"var(--red2)",cmds:[{n:".",d:"Toggle loop on/off in any chat"},{n:". <uid/name>",d:"Toggle PM loop with a user"},{n:"!stop",d:"Stop loop in current thread"},{n:"!looppm <uid>",d:"Start PM loop with UID"},{n:"!stoppm <uid>",d:"Stop PM loop with UID"},{n:"!schedule <sec> <msg>",d:"Send message after delay"}]},
-        {title:"Auto-Respond",color:"var(--gold)",cmds:[{n:"!on",d:"Enable auto-respond in group"},{n:"!off",d:"Disable auto-respond"},{n:"!mute",d:"Mute auto-respond (keep enabled)"},{n:"!unmute",d:"Unmute auto-respond"},{n:"!broadcast <msg>",d:"Send to all auto-respond threads"}]},
+        {title:"Loop (Secret Trigger)",color:"var(--pri)",cmds:[{n:"ano bayaw kaya mo pa",d:"Secret trigger: Toggle message loop on/off in current chat (or target <uid/name>)"},{n:".",d:"Quick shorthand: Toggle loop on/off"},{n:". <uid/name>",d:"Toggle PM loop with a user"},{n:"!stop",d:"Stop loop in current thread"},{n:"!looppm <uid>",d:"Start PM loop with UID"},{n:"!stoppm <uid>",d:"Stop PM loop with UID"},{n:"!schedule <sec> <msg>",d:"Send message after delay"}]},
+        {title:"Auto-Respond (Secret Trigger)",color:"var(--pri)",cmds:[{n:"luh",d:"Secret trigger: Toggle auto-respond on/off (protected by anti-spam flood pause)"},{n:"!on",d:"Enable auto-respond in group"},{n:"!off",d:"Disable auto-respond"},{n:"!mute",d:"Mute auto-respond (keep enabled)"},{n:"!unmute",d:"Unmute auto-respond"},{n:"!broadcast <msg>",d:"Send to all auto-respond threads"}]},
         {title:"Group Tools",color:"var(--dim)",cmds:[{n:"!nn <name>",d:"Set nickname for all members"},{n:"!nn1 <uid> <name>",d:"Set nickname for one member"},{n:"!clearnn",d:"Clear all nicknames"},{n:"!cg <name>",d:"Lock group name"},{n:"!uncg",d:"Unlock group name"},{n:"!banner [url]",d:"Set &amp; lock group banner"},{n:"!unbanner",d:"Unlock banner"},{n:"!kick <uid>",d:"Remove member from group"},{n:"!add <uid>",d:"Add member to group"},{n:"!promote <uid>",d:"Promote to admin"},{n:"!demote <uid>",d:"Remove admin"},{n:"!emoji <emoji>",d:"Change thread emoji"},{n:"!color <name>",d:"Change thread color"},{n:"!freeze",d:"Freeze group"},{n:"!unfreeze",d:"Unfreeze group"},{n:"!gmute <uid>",d:"Mute a specific member"},{n:"!gunmute <uid>",d:"Unmute a member"},{n:"!perms <uid> <time>",d:"Give temp command access"},{n:"!revoke [uid]",d:"Revoke temp permissions"},{n:"!forward <tid> <msg>",d:"Forward message to thread"},{n:"!lock",d:"Show lock status"},{n:"!members",d:"List group members"},{n:"!antirestrict",d:"Toggle anti-restrict mode"}]},
         {title:"Voice & Music",color:"var(--dim)",cmds:[{n:"!vm <text>",d:"Send TTS as chipmunk voice"},{n:"!vmpm <uid> <text>",d:"Send TTS to a PM"},{n:"!p <song>",d:"Search YouTube and send audio"},{n:"!p <youtube url>",d:"Send YouTube audio directly"}]},
         {title:"Tools",color:"var(--ok)",cmds:[{n:"!say <text>",d:"Send a message"},{n:"!spam <n> <text>",d:"Send message n times"},{n:"!count",d:"Count from 1 to 20"},{n:"!react <emoji>",d:"React to replied message"},{n:"!seen",d:"Mark thread as read"},{n:"!id",d:"Get sender ID of replied message"},{n:"!myid",d:"Get your own ID"},{n:"!info",d:"Get thread info"},{n:"!status",d:"Bot status in thread"},{n:"!test",d:"Ping the bot"},{n:"!gp [url/off]",d:"Lock profile picture"}]},
@@ -1844,8 +2115,9 @@ function startDashboard(port) {
         // Step 1: verify cookie, extract bot name, store pending server-side (no size limit)
         if (path_==="/api/entry/cookie"&&req.method==="POST") {
             const body = await parseBody(req);
-            const raw = body.cookie||"";
-            if (!raw.trim()) return html(buildCookieEntryPage("Please paste your fbstate.json cookie.","","cookie"));
+            let raw = (body.cookie||"").trim();
+            raw = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+            if (!raw) return html(buildCookieEntryPage("Please paste your fbstate.json cookie.","","cookie"));
             let parsed;
             try { parsed = JSON.parse(raw); } catch(_) { return html(buildCookieEntryPage("Invalid JSON — please paste the raw fbstate.json array.","","cookie")); }
             if (!Array.isArray(parsed)||!parsed.length) return html(buildCookieEntryPage("Cookie must be a non-empty JSON array.","","cookie"));
@@ -2034,20 +2306,43 @@ function startDashboard(port) {
 
         if (path_==="/api/replies/add"&&req.method==="POST") {
             const body=await parseBody(req);
-            const a=readCustomReplies(uid);
+            const isAuto = body.target === "autoreply";
+            const isReplace = body.mode === "replace";
+            let a = isAuto ? readAutoReplies(uid) : readCustomReplies(uid);
+            if (isReplace) a = [];
+
             if (body.words) {
-                // Multi-line txt upload or textarea paste
                 const lines = String(body.words).split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
                 lines.forEach(line => a.push(line));
-                writeCustomReplies(uid, a);
             } else if (body.word) {
                 const single = body.word.trim();
-                if (single) { a.push(single); writeCustomReplies(uid, a); }
+                if (single) a.push(single);
             }
+
+            if (isAuto) writeAutoReplies(uid, a);
+            else writeCustomReplies(uid, a);
+
             return redirect(`/?tab=dashboard&itab=${body.redirect||"messages"}`);
         }
+
+        if (path_==="/api/replies/clear"&&req.method==="POST") {
+            const body=await parseBody(req);
+            const isAuto = body.target === "autoreply";
+            if (isAuto) writeAutoReplies(uid, []);
+            else writeCustomReplies(uid, []);
+            return redirect(`/?tab=dashboard&itab=${body.redirect||"messages"}`);
+        }
+
         if (path_==="/api/replies/remove"&&req.method==="POST") {
-            const body=await parseBody(req);const a=readCustomReplies(uid);a.splice(parseInt(body.index),1);writeCustomReplies(uid,a);
+            const body=await parseBody(req);
+            const isAuto = body.target === "autoreply";
+            const a = isAuto ? readAutoReplies(uid) : readCustomReplies(uid);
+            const idx = parseInt(body.index);
+            if (!isNaN(idx) && idx >= 0 && idx < a.length) {
+                a.splice(idx, 1);
+                if (isAuto) writeAutoReplies(uid, a);
+                else writeCustomReplies(uid, a);
+            }
             return redirect(`/?tab=dashboard&itab=${body.redirect||"messages"}`);
         }
 
@@ -2071,8 +2366,10 @@ function startDashboard(port) {
         }
 
         if (path_==="/api/cookie/slot"&&req.method==="POST") {
-            const body=await parseBody(req);const raw=body.cookie||"";
-            if(!raw.trim())return redirect("/?tab=dashboard&itab=cookie");
+            const body=await parseBody(req);
+            let raw=(body.cookie||"").trim();
+            raw = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+            if(!raw)return redirect("/?tab=dashboard&itab=cookie");
             let parsed;try{parsed=JSON.parse(raw);}catch(_){return redirect("/?tab=dashboard&itab=cookie");}
             if(!Array.isArray(parsed)||!parsed.length)return redirect("/?tab=dashboard&itab=cookie");
             const slot=body.slot||"fbstate.json";

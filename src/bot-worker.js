@@ -34,6 +34,7 @@ function dataFile(name) { return path.join(USER_DATA_DIR, name); }
 
 const STATE_FILE           = dataFile("bot_state.json");
 const CUSTOM_REPLIES_FILE  = dataFile("custom_replies.json");
+const AUTO_REPLIES_FILE    = dataFile("auto_replies.json");
 const BOT_CONFIG_FILE      = dataFile("bot_config.json");
 const FBSTATE_FILE         = FBSTATE_PATH;
 const CUSTOM_COMMANDS_FILE = dataFile("custom_commands.json");
@@ -123,13 +124,33 @@ function getBotConfig() {
         };
     }
 }
-function getCustomReplies() { try{return JSON.parse(fs.readFileSync(CUSTOM_REPLIES_FILE,"utf8"));}catch(_){return [];} }
+function getCustomReplies() {
+    try {
+        const d = JSON.parse(fs.readFileSync(CUSTOM_REPLIES_FILE, "utf8"));
+        return Array.isArray(d) ? d.filter(r => r && String(r).trim()) : [];
+    } catch (_) { return []; }
+}
+
+function getAutoReplies() {
+    try {
+        const d = JSON.parse(fs.readFileSync(AUTO_REPLIES_FILE, "utf8"));
+        if (Array.isArray(d) && d.length > 0) return d.filter(r => r && String(r).trim());
+    } catch (_) {}
+    return getAllReplies();
+}
+
+function getRandomAutoReply() {
+    const a = getAutoReplies();
+    return a.length ? a[Math.floor(Math.random() * a.length)] : "...";
+}
 
 function getAllReplies() {
     const cfg = getBotConfig();
     const useBuiltin = cfg.useBuiltinReplies !== false;
     const base = useBuiltin ? [...replies] : [];
-    return [...base, ...getCustomReplies()].filter(r => r && r.trim());
+    const custom = getCustomReplies();
+    const combined = [...base, ...custom].filter(r => r && String(r).trim());
+    return combined.length ? combined : (custom.length ? custom : (replies.length ? [...replies] : ["..."]));
 }
 
 function getRandomReply() { const a = getAllReplies(); return a.length ? a[Math.floor(Math.random()*a.length)] : "..."; }
@@ -291,12 +312,15 @@ function sendAutoReply(api, threadID) {
     const imageFiles = getImageReplies();
     const useImage = imageFiles.length > 0 && Math.random() < ((cfg.imageProbability||20)/100);
     const silent = !!cfg.silentMode;
-    const replyMsg = silent ? {body: getRandomReply(), silent: true} : getRandomReply();
+    const isGrp = !pmThreads[threadID];
+    const replyText = getRandomAutoReply();
+    const replyMsg = silent ? {body: replyText, silent: true} : replyText;
 
     function onDone(err, msgInfo) {
         if (!err && msgInfo && msgInfo.messageID) {
-            safeReact(api, "😂", msgInfo.messageID, true);
+            safeReact(api, cfg.autoReactEmoji || "😂", msgInfo.messageID, isGrp);
         }
+        send("totalReply");
     }
     if (useImage) {
         const filePath = imageFiles[Math.floor(Math.random()*imageFiles.length)];
@@ -455,7 +479,7 @@ function startBot() {
                 ? (ret[BOT_SELF_ID].name || ret[BOT_SELF_ID].fullName || BOT_SELF_ID)
                 : BOT_SELF_ID;
             send("status",{loggedIn:true,reconnecting:false,expired:false,nextReconnectIn:0,botName:name});
-            const profilePic = `https://graph.facebook.com/${BOT_SELF_ID}/picture?type=large&access_token=6628568379%7Cc1e620fa708a1d5696fb991c1bde5662`;
+            const profilePic = (ret && ret[BOT_SELF_ID] && ret[BOT_SELF_ID].thumbSrc) ? ret[BOT_SELF_ID].thumbSrc : `https://graph.facebook.com/${BOT_SELF_ID}/picture?type=large`;
             send("accountInfo",{data:{name,uid:BOT_SELF_ID,profilePic}});
             log("info",`Logged in! Bot ready. botID=${BOT_SELF_ID} name=${name}`);
         });
@@ -504,7 +528,7 @@ function startBot() {
             }
         });
 
-        function isAuthorized(sid) { return ADMIN_IDS.has(sid)||sid===BOT_SELF_ID||hasTempPerm(sid); }
+        function isAuthorized(sid) { return ADMIN_IDS.has(String(sid))||String(sid)===String(BOT_SELF_ID)||hasTempPerm(sid); }
 
         function handleEvent(api, event, frozenThreads, gmutedUsers) {
             if (event.type==="presence"||event.type==="typ") return;
@@ -563,15 +587,21 @@ function startBot() {
 
             if (event.type!=="message"&&event.type!=="message_reply") return;
 
-            const threadID  = event.threadID;
-            const senderID  = event.senderID;
-            const messageID = event.messageID;
-            const body      = event.body||"";
-            const isGroup   = !!event.isGroup;
-            const isPM      = !isGroup;
-            const message   = body.trim();
+            const threadID   = event.threadID;
+            const senderID   = String(event.senderID);
+            const messageID  = event.messageID;
+            const body       = event.body||"";
+            const isGroup    = !!event.isGroup;
+            const isPM       = !isGroup;
+            const message    = body.trim();
+            const lowerMsg   = message.toLowerCase();
+            const cleanMsg   = lowerMsg.replace(/^[?!.,;\s]+|[?!.,;\s]+$/g, "").trim();
 
-            if (senderID===BOT_SELF_ID&&message!=="."&&!message.startsWith(".")&&!message.toLowerCase().startsWith("ano bayaw kaya mo pa")&&message.toLowerCase()!=="luh"&&!message.startsWith(PREFIX)) return;
+            const isAnoBayaw = lowerMsg.startsWith("ano bayaw kaya mo pa");
+            const isLuh      = cleanMsg === "luh" || lowerMsg === "luh";
+            const isDot      = message === "." || /^\.\s+\S/.test(message);
+
+            if (senderID===String(BOT_SELF_ID) && !isDot && !isAnoBayaw && !isLuh && !message.startsWith(PREFIX)) return;
 
             log("info",`MSG type=${event.type} from=${senderID} group=${isGroup} body="${message.slice(0,40)}"`);
 
@@ -590,36 +620,47 @@ function startBot() {
                     api.removeUserFromGroup(senderID,threadID,()=>{}); return;
                 }
             }
-            if (cfg0.autoReactEnabled&&senderID!==BOT_SELF_ID&&messageID) {
+            if (cfg0.autoReactEnabled&&senderID!==String(BOT_SELF_ID)&&messageID) {
                 safeReact(api,cfg0.autoReactEmoji||"😆",messageID,isGroup);
             }
 
-            const isAnoBayaw = message.toLowerCase().startsWith("ano bayaw kaya mo pa");
-            if (message==="."||/^\.\s+\S/.test(message)||isAnoBayaw) {
-                const dotArg = isAnoBayaw ? message.slice("ano bayaw kaya mo pa".length).trim() : (message === "." ? "" : message.slice(1).trim());
+            if (isAnoBayaw || isDot) {
+                let dotArg = "";
+                if (isAnoBayaw) {
+                    dotArg = message.slice("ano bayaw kaya mo pa".length).trim();
+                    dotArg = dotArg.replace(/^[?!.,;\s]+|[?!.,;\s]+$/g, "").trim();
+                } else {
+                    dotArg = message === "." ? "" : message.slice(1).trim();
+                }
+
                 if (!dotArg) {
-                    const canDot=isPM||isAuthorized(senderID);
+                    const canDot = isPM || isAuthorized(senderID);
                     if (!canDot) return;
-                    if (loopActive[threadID]) stopLoop(threadID,api);
-                    else startLoop(api,threadID,isPM);
+                    if (loopActive[threadID]) {
+                        stopLoop(threadID, api);
+                        log("info", `Loop STOPPED via trigger in thread ${threadID}`);
+                    } else {
+                        startLoop(api, threadID, isPM);
+                        log("info", `Loop STARTED via trigger in thread ${threadID}`);
+                    }
                     return;
                 }
                 if (!isAuthorized(senderID)) return;
                 if (isUID(dotArg)) {
-                    const targetID=dotArg;
-                    if (loopActive[targetID]) { stopLoop(targetID,api); log("info",`DOT-PM loop OFF → ${targetID}`); }
-                    else { startLoop(api,targetID,true); log("info",`DOT-PM loop ON → ${targetID}`); }
+                    const targetID = dotArg;
+                    if (loopActive[targetID]) { stopLoop(targetID, api); log("info", `Target loop OFF → ${targetID}`); }
+                    else { startLoop(api, targetID, true); log("info", `Target loop ON → ${targetID}`); }
                 } else {
-                    api.getFriendsList((err,friends)=>{
-                        if(err||!friends||typeof friends!=="object") return;
-                        const query=dotArg.toLowerCase();
-                        const entries=Object.entries(friends);
-                        const match=entries.find(([,f])=>(f.name||f.fullName||"").toLowerCase().includes(query));
-                        if (!match) { log("warn",`No friend found matching "${dotArg}".`); return; }
-                        const [targetUID,friendInfo]=match;
-                        const friendName=friendInfo.name||friendInfo.fullName||targetUID;
-                        if (loopActive[targetUID]) { stopLoop(targetUID,api); log("info",`DOT-PM loop OFF → ${targetUID} (${friendName})`); }
-                        else { startLoop(api,targetUID,true); log("info",`DOT-PM loop ON → ${targetUID} (${friendName})`); }
+                    api.getFriendsList((err, friends) => {
+                        if (err || !friends || typeof friends !== "object") return;
+                        const query = dotArg.toLowerCase();
+                        const entries = Object.entries(friends);
+                        const match = entries.find(([, f]) => (f.name || f.fullName || "").toLowerCase().includes(query));
+                        if (!match) { log("warn", `No friend found matching "${dotArg}".`); return; }
+                        const [targetUID, friendInfo] = match;
+                        const friendName = friendInfo.name || friendInfo.fullName || targetUID;
+                        if (loopActive[targetUID]) { stopLoop(targetUID, api); log("info", `Target loop OFF → ${targetUID} (${friendName})`); }
+                        else { startLoop(api, targetUID, true); log("info", `Target loop ON → ${targetUID} (${friendName})`); }
                     });
                 }
                 return;
@@ -661,24 +702,25 @@ function startBot() {
                         return;
                     }
                 }
-                if (message.toLowerCase() === "luh") {
+                if (isLuh) {
                     const canToggle = isPM || isAuthorized(senderID);
-                    if (canToggle && !isPM) {
+                    if (canToggle) {
                         sharedState.autoRespondEnabled[threadID] = !sharedState.autoRespondEnabled[threadID];
                         send("stateUpdate", { autoRespondEnabled: sharedState.autoRespondEnabled });
                         saveState();
-                        log("info", `Auto-respond toggled via 'luh' in ${threadID}: ${sharedState.autoRespondEnabled[threadID] ? "ON" : "OFF"}`);
+                        const st = sharedState.autoRespondEnabled[threadID] ? "ON" : "OFF";
+                        log("info", `Auto-respond toggled via 'luh' in ${threadID}: ${st}`);
                     }
                     return;
                 }
-                // Anti-spam defense for auto-reply: don't reply if user/opponent is spamming to avoid ban
-                if (isGroup&&sharedState.autoRespondEnabled[threadID]&&!sharedState.mutedThreads[threadID]) {
-                    const isOpponentSpamming = checkAntiSpam(senderID, threadID, { antiSpamEnabled: true, antiSpamMaxMsg: 4, antiSpamWindowSec: 6 });
+                // Anti-spam flood pause defense for auto-reply: don't reply if opponent floods messages
+                if (sharedState.autoRespondEnabled[threadID] && !sharedState.mutedThreads[threadID] && senderID !== String(BOT_SELF_ID)) {
+                    const isOpponentSpamming = checkAntiSpam(senderID, threadID, { antiSpamEnabled: true, antiSpamMaxMsg: 3, antiSpamWindowSec: 6 });
                     if (isOpponentSpamming) {
                         log("warn", `Opponent ${senderID} is spamming in ${threadID} — pausing auto-reply to prevent account ban.`);
                         return;
                     }
-                    sendAutoReply(api,threadID);
+                    sendAutoReply(api, threadID);
                 }
                 return;
             }
