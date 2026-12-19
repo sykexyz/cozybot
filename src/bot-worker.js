@@ -474,15 +474,28 @@ function startBot() {
         }
         reconnectDelay = MIN_RECONNECT;
         const BOT_SELF_ID = api.getCurrentUserID();
-        api.getUserInfo([BOT_SELF_ID], (err2, ret) => {
-            const name = (!err2 && ret && ret[BOT_SELF_ID])
-                ? (ret[BOT_SELF_ID].name || ret[BOT_SELF_ID].fullName || BOT_SELF_ID)
-                : BOT_SELF_ID;
+        (async () => {
+            let profile = {};
+            try {
+                const users = await api.getUserInfo([BOT_SELF_ID]);
+                profile = users && users[BOT_SELF_ID] ? users[BOT_SELF_ID] : {};
+            } catch (_) {}
+
+            let name = String(profile.name || profile.fullName || "").trim();
+            if (!name || name === String(BOT_SELF_ID)) {
+                try {
+                    const initial = await api.getBotInitialData();
+                    const fetched = String(initial && initial.name || "").trim();
+                    if (fetched && fetched !== String(BOT_SELF_ID)) name = fetched;
+                } catch (_) {}
+            }
+            if (!name || name === String(BOT_SELF_ID)) name = "Facebook User";
+
+            const profilePic = profile.thumbSrc || `https://graph.facebook.com/${BOT_SELF_ID}/picture?type=large`;
             send("status",{loggedIn:true,reconnecting:false,expired:false,nextReconnectIn:0,botName:name});
-            const profilePic = (ret && ret[BOT_SELF_ID] && ret[BOT_SELF_ID].thumbSrc) ? ret[BOT_SELF_ID].thumbSrc : `https://graph.facebook.com/${BOT_SELF_ID}/picture?type=large`;
             send("accountInfo",{data:{name,uid:BOT_SELF_ID,profilePic}});
-            log("info",`Logged in! Bot ready. botID=${BOT_SELF_ID} name=${name}`);
-        });
+            log("info",`Logged in! Account: ${name}`);
+        })();
 
         const keepalive = setInterval(()=>{ try{api.getThreadList(1,null,[],()=>{});}catch(_){} }, 55000);
 
