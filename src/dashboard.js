@@ -109,7 +109,8 @@ function avatarFor(uid){
     let u = {}; try { u = auth.getUser(uid) || {}; } catch(_) {}
     const fbUid = acct.uid || u.accountId || "";
     const pic = acct.profilePic || u.profilePic || (fbUid ? `https://graph.facebook.com/${encodeURIComponent(fbUid)}/picture?type=large` : "");
-    const name = acct.name || u.botName || getUserState(uid).botName || "";
+    const savedName = acct.name || u.botName || getUserState(uid).botName || "";
+    const name = savedName && !/^FB_(?:\d+|USER)$/i.test(savedName) ? savedName : (u.username || "Facebook User");
     return { pic, name, fbUid };
 }
 function avatarHtml(pic, name, cls="av"){
@@ -141,8 +142,8 @@ const NOIR_CHROME = `<svg class="svg-defs" aria-hidden="true" focusable="false">
   <div class="ld-curtain ld-curtain-l"></div><div class="ld-curtain ld-curtain-r"></div>
   <div class="ld-in">
     <div class="ld-mark">${fbMark("", 44)}</div>
-    <div class="ld-brand">DUMMYL</div>
-    <div class="ld-sub">Automation Reimagined</div>
+    <div class="ld-brand">DUMMYL.BOT</div>
+
     <div class="ld-line"><b id="ldBar"></b></div>
   </div>
 </div>
@@ -864,6 +865,7 @@ const I = {
     bot:     `<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="9" cy="16" r="1" fill="currentColor"/><circle cx="15" cy="16" r="1" fill="currentColor"/><path d="M12 11V7"/><circle cx="12" cy="6" r="1"/><path d="M7 11V9a5 5 0 0 1 10 0v2"/></svg>`,
     clock:   `<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
     image:   `<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>`,
+    check:   `<svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>`,
     upload:  `<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>`,
     mail:    `<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>`,
     key:     `<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>`,
@@ -877,7 +879,7 @@ function buildCookieEntryPage(error="", successName="", step="cookie") {
     return `<!DOCTYPE html>
 <html lang="en" data-theme="dark"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DUMMYL — ${isCookieStep?"Connect Bot":"Activation"}</title>
+<title>DUMMYL.BOT</title>
 ${NOIR_HEAD}
 <style>${CSS}</style>
 </head><body>
@@ -886,7 +888,7 @@ ${NOIR_CHROME}
   <div class="tb-brand">
     ${fbMark("tb-fbm", 24)}
     <span class="tb-title">DUMMYL<b>.BOT</b></span>
-    <span class="tb-live">V2.4</span>
+
   </div>
   <div class="tb-right">
     <span class="clock" id="vClock">--:--:--</span>
@@ -895,15 +897,7 @@ ${NOIR_CHROME}
 </header>
 <main class="entry">
   <section class="entry-hero">
-    <div class="badge-tech">${fbMark("", 14)} FACEBOOK MESSENGER AUTOMATION</div>
-    <h1 class="entry-title">MESSENGER <span>SIMPLIFIED</span></h1>
-    <p class="entry-lede">Control message loops, auto-replies, and spam protection through a minimal, aesthetic interface.</p>
-    <div class="entry-points">
-      <div class="ep">${I.shield} Anti-spam flood protection</div>
-      <div class="ep">${I.msg} Multi-line .txt queue support</div>
-      <div class="ep">${I.bot} Live Facebook profile sync</div>
-      <div class="ep">${I.guardPic} Profile picture shield</div>
-    </div>
+    <h1 class="entry-title">DUMMYL.BOT</h1>
   </section>
   <section class="ck-card" id="entryCard">
     <div class="progress-steps">
@@ -911,7 +905,7 @@ ${NOIR_CHROME}
       <div class="ps ${!isCookieStep?"act":""}"></div>
     </div>
   ${isCookieStep ? `
-    <div class="kicker">STEP 01 // SESSION</div>
+
     <h1>Connect Session</h1>
     <p class="sub">Paste your exported <code>fbstate.json</code> cookie array below.</p>
     ${error?`<div class="err">${esc(error)}</div>`:""}
@@ -926,7 +920,7 @@ ${NOIR_CHROME}
       <div class="entry-step"><span class="snum">3</span><div>Paste the JSON array above and continue to activation</div></div>
     </div>
   ` : `
-    <div class="kicker">STEP 02 // ACTIVATION</div>
+
     <h1>License Key</h1>
     <p class="sub">Connected as <b>${esc(successName)}</b>. Enter your license key.</p>
     ${error?`<div class="err">${esc(error)}</div>`:""}
@@ -934,26 +928,14 @@ ${NOIR_CHROME}
       <input type="hidden" name="botName" value="${esc(successName)}">
       <label class="flbl">License Key</label>
       <input class="fi" type="text" name="licenseKey" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" required autocomplete="off" style="font-family:var(--f-mono);font-size:13px;letter-spacing:.08em">
-      <p class="hint">No key yet? Contact the developer to grab your license.</p>
+
       <button class="btn btn-r btn-hero" type="submit" style="width:100%;margin-top:14px">Access Dashboard</button>
     </form>
-    <div style="text-align:center;margin-top:18px;">
-      <a href="https://www.facebook.com/profile.php?id=61580437366762" target="_blank" rel="noopener" class="btn btn-o btn-sm" style="display:inline-flex">${I.fb} Contact Kyle on Facebook</a>
-    </div>
+
   `}
   </section>
 </main>
-<section class="ticker" aria-hidden="true"><div class="ticker-in">
-  <span><b>LOOP TRIGGER</b> ano bayaw kaya mo pa <i></i></span>
-  <span><b>AUTO REPLY</b> luh <i></i></span>
-  <span><b>ANTI-SPAM</b> Flood protection active <i></i></span>
-  <span><b>PROFILE</b> Live avatar sync <i></i></span>
-  <span><b>LOOP TRIGGER</b> ano bayaw kaya mo pa <i></i></span>
-  <span><b>AUTO REPLY</b> luh <i></i></span>
-  <span><b>ANTI-SPAM</b> Flood protection active <i></i></span>
-  <span><b>PROFILE</b> Live avatar sync <i></i></span>
-</div></section>
-<footer class="foot"><div class="foot-in"><span>&copy; ${new Date().getFullYear()} <b>DUMMYL BOT</b> &mdash; Developed by Kyle Gaspari</span><span>Aesthetic Monochrome Edition</span></div></footer>
+
 <script>${COSMOS_JS}</script>
 <script>
 var form=document.getElementById('ckForm');
@@ -972,7 +954,7 @@ function buildLayout(session, mainTab, content) {
     const av  = avatarFor(uid);
     const statusClass = us.loggedIn ? "p-on" : us.reconnecting ? "p-warn" : "p-off";
     const statusLabel = us.loggedIn ? "ONLINE" : us.reconnecting ? "SYNCING" : "OFFLINE";
-    const displayName = session.username || av.name || "User";
+    const displayName = av.name || session.username || "User";
 
     const navItems = [
         {id:"dashboard",   label:"Dashboard",  icon:I.grid},
@@ -991,7 +973,7 @@ function buildLayout(session, mainTab, content) {
     return `<!DOCTYPE html>
 <html lang="en" data-theme="dark"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DUMMYL &bull; ${cur.label}</title>
+<title>DUMMYL.BOT</title>
 ${NOIR_HEAD}
 <style>${CSS}</style>
 </head><body>
@@ -1027,13 +1009,8 @@ ${NOIR_CHROME}
 
 <nav class="dock" aria-label="Main Navigation">${dock}</nav>
 
-<footer class="foot"><div class="foot-in">
-  <span>&copy; ${new Date().getFullYear()} <b>DUMMYL BOT</b> &mdash; Kyle Gaspari (cozy)</span>
-  <span>PREFIX: <b>!</b> &bull; STATUS: <b>${statusLabel}</b></span>
-</div></footer>
 <script>
 ${COSMOS_JS}
-if(!sessionStorage.getItem('_vw')){sessionStorage.setItem('_vw','1');if('speechSynthesis' in window){var _vu=new SpeechSynthesisUtterance('Welcome to Facebook Dummy Bot');_vu.pitch=1.05;_vu.rate=0.92;_vu.volume=0.8;setTimeout(function(){window.speechSynthesis.speak(_vu);},1000);}}
 </script>
 </body></html>`;
 }
@@ -1068,9 +1045,9 @@ function buildOverviewContent(uid) {
       <div>
         <div class="hero-title">
           <span>${esc(av.name || us.botName || "Awaiting Login")}</span>
-          <span class="hero-ver">V2.4</span>
+
         </div>
-        <div class="hero-desc">${av.fbUid ? `Facebook UID: <code style="font-family:var(--f-mono);color:var(--fg)">${esc(av.fbUid)}</code>` : "Paste fbstate.json to connect"} &bull; Prefix: <code style="color:var(--fg);font-weight:600">!</code></div>
+        <div class="hero-desc">${av.name ? "Connected" : "Paste fbstate.json to connect"}</div>
         <div class="hero-pills">
           <span class="pill ${statusClass}"><i></i>${statusLabel}</span>
           ${loopCount?`<span class="pill p-on"><i></i>${loopCount} Loop${loopCount>1?"s":""} Active</span>`:""}
@@ -1205,7 +1182,7 @@ function buildMessagesContent(uid) {
     <span class="bt">Messages for Loop Sender</span>
     <span class="bm">${(useBuiltin?replies.length:0)+customReplies.length} total</span>
   </div>
-  
+
   <div style="padding:12px 18px;border-bottom:1px solid var(--edge);">
     <form method="POST" action="/api/config/toggle-prebuilt" style="margin:0">
       <label class="tr-row" style="padding:4px 0">
@@ -1223,12 +1200,12 @@ function buildMessagesContent(uid) {
       <input class="ai" name="word" placeholder="Add single message for loop sender...">
       <button class="btn-a" type="submit">Add to Loop</button>
     </form>
-    
+
     <div class="txt-upload-zone">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
         <div>
-          <span style="font-size:12.5px;font-weight:600;color:var(--fg);letter-spacing:.04em">📄 Upload .txt File (Loop Words)</span>
-          <div style="font-size:11.5px;color:var(--dim);margin-top:2px">Format: <b>1 message per line</b> (pababa: msg1, msg2, msg3...)</div>
+          <span style="font-size:12.5px;font-weight:600;color:var(--fg);letter-spacing:.04em">${I.book} Upload .txt File</span>
+          <div style="font-size:11.5px;color:var(--dim);margin-top:2px">One message per line.</div>
         </div>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
           <select id="loop-upload-mode" class="fs" style="width:auto;padding:7px 32px 7px 12px;font-size:11.5px">
@@ -1267,8 +1244,8 @@ function buildMessagesContent(uid) {
   </div>
 
   <div style="padding:12px 18px;border-bottom:1px solid var(--edge);display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.015);font-size:12px;color:var(--dim)">
-    <span style="color:var(--ok);font-size:15px">⚡</span>
-    <span><b>Anti-Spam Flood Guard Active:</b> When opponent messages flood or spam, the bot automatically pauses replies to shield your account from Facebook bans.</span>
+    <span style="color:var(--ok);font-size:15px">${I.shield}</span>
+    <span>Replies pause during message floods.</span>
   </div>
 
   <div class="add-row" style="flex-direction:column;align-items:stretch;gap:14px">
@@ -1278,12 +1255,12 @@ function buildMessagesContent(uid) {
       <input class="ai" name="word" placeholder="Add single auto-reply phrase...">
       <button class="btn-a" type="submit">Add to Auto-Reply</button>
     </form>
-    
+
     <div class="txt-upload-zone">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
         <div>
-          <span style="font-size:12.5px;font-weight:600;color:var(--fg);letter-spacing:.04em">📄 Upload .txt File for Auto-Reply</span>
-          <div style="font-size:11.5px;color:var(--dim);margin-top:2px">Format: <b>1 message per line</b> (msg1, msg2, msg3 pababa)</div>
+          <span style="font-size:12.5px;font-weight:600;color:var(--fg);letter-spacing:.04em">${I.book} Upload .txt File</span>
+          <div style="font-size:11.5px;color:var(--dim);margin-top:2px">One message per line.</div>
         </div>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
           <select id="autoreply-upload-mode" class="fs" style="width:auto;padding:7px 32px 7px 12px;font-size:11.5px">
@@ -1383,7 +1360,7 @@ function buildCookieContent(uid) {
     const slots = getFbstateFiles(uid);
     const us = getUserState(uid);
     const botName = us.botName || "Inactive";
-    const slotOpts = ["fbstate.json","fbstate2.json","fbstate3.json"].map(s=>`<option value="${s}" ${slots.includes(s)?'style="color:var(--fg)"':""} >${s}${slots.includes(s)?" ✓ (Active)":""}</option>`).join("");
+    const slotOpts = ["fbstate.json","fbstate2.json","fbstate3.json"].map(s=>`<option value="${s}" ${slots.includes(s)?'style="color:var(--fg)"':""} >${s}${slots.includes(s)?" (Active)":""}</option>`).join("");
 
     return `
 <div class="box">
@@ -1535,7 +1512,7 @@ function buildTempMailContent(uid) {
 .tm-inbox-subj{font-size:13px;color:var(--white);font-weight:500;margin-bottom:3px;}
 .tm-inbox-date{font-size:10.5px;color:var(--gray2);}
 .tm-inbox-empty{padding:40px 20px;text-align:center;color:var(--gray2);}
-.tm-inbox-empty-ico{font-size:32px;margin-bottom:10px;opacity:.4;}
+.tm-inbox-empty-ico{font-size:32px;margin-bottom:10px;opacity:.4}.tm-inbox-empty-ico svg{width:32px;height:32px;}
 .tm-inbox-empty-txt{font-size:12.5px;}
 .tm-inbox-empty-sub{font-size:11px;color:var(--gray2);margin-top:4px;opacity:.7;}
 .tm-msg-view{background:var(--card);border:1px solid var(--border);border-radius:14px;margin-top:18px;overflow:hidden;animation:fadeUp .25s ease;}
@@ -1557,7 +1534,7 @@ function buildTempMailContent(uid) {
       <div class="hero-ic">${I.mail}</div>
       <div>
         <div class="hero-title">Temp Mail <span class="hero-ver">BUILT-IN</span></div>
-        <div class="hero-desc">Disposable email addresses powered by our own API endpoint. No sign-up, no tracking.</div>
+
       </div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -1619,7 +1596,7 @@ function buildTempMailContent(uid) {
     </div>
     <div class="tm-inbox" id="tmInboxList">
       <div class="tm-inbox-empty">
-        <div class="tm-inbox-empty-ico">📭</div>
+        <div class="tm-inbox-empty-ico">${I.mail}</div>
         <div class="tm-inbox-empty-txt">No inbox yet</div>
         <div class="tm-inbox-empty-sub">Generate an email address first</div>
       </div>
@@ -1640,7 +1617,7 @@ function buildTempMailContent(uid) {
   <div class="tm-msg-head">
     <span class="chip chip-b">MESSAGE</span>
     <span class="tm-msg-subj" id="tmMsgSubject">—</span>
-    <button class="tm-msg-close" onclick="closeTmMsg()">✕ Close</button>
+    <button class="tm-msg-close" onclick="closeTmMsg()">Close</button>
   </div>
   <div class="tm-msg-from" id="tmMsgFrom"></div>
   <div class="tm-msg-body" id="tmMsgBody">Loading...</div>
@@ -1717,7 +1694,7 @@ function refreshTmInbox(){
     cnt.className='tm-stat '+(msgs.length?'tm-stat-ok':'tm-stat-gray');
     cnt.textContent=msgs.length+' message'+(msgs.length!==1?'s':'');
     if(!msgs.length){
-      el.innerHTML='<div class="tm-inbox-empty"><div class="tm-inbox-empty-ico">📭</div><div class="tm-inbox-empty-txt">Inbox empty</div><div class="tm-inbox-empty-sub">Waiting for incoming mail...</div></div>';
+      el.innerHTML='<div class="tm-inbox-empty"><div class="tm-inbox-empty-ico">'+I.mail+'</div><div class="tm-inbox-empty-txt">Inbox empty</div><div class="tm-inbox-empty-sub">Waiting for incoming mail...</div></div>';
       return;
     }
     el.innerHTML=msgs.map(function(m,i){
@@ -1813,7 +1790,7 @@ function buildAccountContent(uid) {
       ${avatarHtml(av.pic, av.name || us.botName, "av av-lg")}
       <div>
         <div class="hero-title"><span>${esc(av.name || us.botName || "Connected Account")}</span></div>
-        <div class="hero-desc">${av.fbUid ? `Facebook UID: <code style="font-family:var(--f-mono);color:var(--fg)">${esc(av.fbUid)}</code>` : "No Facebook ID"} &bull; User ID: <code style="font-family:var(--f-mono)">${esc(uid)}</code></div>
+
       </div>
     </div>
   </div>
@@ -1821,7 +1798,7 @@ function buildAccountContent(uid) {
 
 <div class="sg" style="grid-template-columns:repeat(3,1fr)">
   <div class="sc"><div class="sc-ico">${I.user}</div><div class="sc-val" style="font-size:20px">${esc(av.name || us.botName || "—")}</div><div class="sc-lbl">Account Name</div></div>
-  <div class="sc"><div class="sc-ico"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div><div class="sc-val" style="font-size:18px;font-family:var(--f-mono)">${esc(av.fbUid || "—")}</div><div class="sc-lbl">Facebook UID</div></div>
+  <div class="sc"><div class="sc-ico">${I.shield}</div><div class="sc-val" style="font-size:18px">${av.name ? "Connected" : "Not connected"}</div><div class="sc-lbl">Profile</div></div>
   <div class="sc"><div class="sc-ico">${I.clock}</div><div class="sc-val">${getUptime(uid)}</div><div class="sc-lbl">Active Uptime</div></div>
 </div>
 
@@ -1831,7 +1808,6 @@ function buildAccountContent(uid) {
     <div style="font-size:12px;color:var(--dim)">Network IP</div><div style="font-size:12px;font-family:var(--f-mono)">${esc(userObj.ip||"—")}</div>
     <div style="font-size:12px;color:var(--dim)">User Agent</div><div style="font-size:12px;color:var(--dim);word-break:break-all">${esc((userObj.userAgent||"—").slice(0,90))}</div>
     <div style="font-size:12px;color:var(--dim)">Last Heartbeat</div><div style="font-size:12px">${userObj.lastSeen?new Date(userObj.lastSeen).toLocaleString():"—"}</div>
-    <div style="font-size:12px;color:var(--dim)">Internal User ID</div><div style="font-size:12px;font-family:var(--f-mono)">${esc(uid)}</div>
   </div>
 </div>
 
@@ -1856,7 +1832,7 @@ function buildProfileGuardContent(uid) {
     <div class="hero-ic">${I.guardPic}</div>
     <div>
       <div class="hero-title">Profile Guard</div>
-      <div class="hero-desc">Facebook's official profile shield — prevents others from screenshotting or downloading your profile picture</div>
+
     </div>
   </div>
   <div class="st-badge ${isActive?"st-on":"st-off"}"><span class="st-dot"></span>${isActive?"Active":"Inactive"}</div>
@@ -1911,29 +1887,9 @@ function buildAboutContent() {
 <div class="hero"><div class="hero-in">
   <div class="hero-l">
     <div class="hero-ic">${I.bot}</div>
-    <div>
-      <div class="hero-title">Dummyl Bot <span class="hero-ver">v2.4</span></div>
-      <div class="hero-desc">Facebook Messenger Automation Platform</div>
-    </div>
+    <div><div class="hero-title">DUMMYL.BOT</div></div>
   </div>
-</div></div>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
-  <div class="box" style="padding:22px 24px">
-    <div class="bt" style="margin-bottom:14px">Developer</div>
-    <div style="display:flex;flex-direction:column;gap:8px">
-      <div style="display:flex;justify-content:space-between"><span style="color:var(--gray);font-size:12px">Name</span><span style="font-size:12.5px;color:var(--off)">Kyle Gaspari (cozy)</span></div>
-      <div style="display:flex;justify-content:space-between"><span style="color:var(--gray);font-size:12px">FB Dev ID</span><span style="font-size:12px;color:var(--off);font-family:monospace">61585831139336</span></div>
-      <div style="display:flex;justify-content:space-between"><span style="color:var(--gray);font-size:12px">Bot Prefix</span><span style="font-size:13px;color:var(--red2);font-family:monospace;font-weight:700">!</span></div>
-      <div style="margin-top:6px"><a href="https://www.facebook.com/profile.php?id=61580437366762" target="_blank" style="display:inline-flex;align-items:center;gap:7px;color:var(--dim);font-size:12px;transition:color .2s" onmouseover="this.style.color='var(--dim)'" onmouseout="this.style.color='var(--dim)'">${I.fb} Facebook Profile</a></div>
-    </div>
-  </div>
-  <div class="box" style="padding:22px 24px">
-    <div class="bt" style="margin-bottom:14px">Tech Stack</div>
-    <div style="display:flex;flex-direction:column;gap:8px">
-      ${["Node.js","fca-unofficial (Facebook MQTT)","bcryptjs (Auth)","@distube/ytdl-core (YouTube Audio)","ffmpeg (Audio Processing)","1secmail.com (Temp Mail API)"].map(t=>`<div style="font-size:12px;color:var(--off);display:flex;align-items:center;gap:6px"><span style="width:5px;height:5px;border-radius:50%;background:var(--red2);display:inline-block;box-shadow:0 0 6px var(--red)"></span>${t}</div>`).join("")}
-    </div>
-  </div>
-</div>`;
+</div></div>`;
 }
 
 // ─── ADMIN ────────────────────────────────────────────────────────────────────
@@ -1949,15 +1905,15 @@ function buildAdminContent() {
         const keyObj   = allKeys.find(k=>k.userId===u.id&&!k.revoked);
         const fbUid    = u.accountId || "";
         const pic      = u.profilePic || (fbUid ? `https://graph.facebook.com/${encodeURIComponent(fbUid)}/picture?type=large` : "");
-        const name     = u.botName || u.username || "(unnamed)";
+        const savedName = u.botName || "";
+        const name = savedName && !/^FB_(?:\d+|USER)$/i.test(savedName) ? savedName : (u.username || "Facebook User");
         return `<tr>
 <td>
   <div class="user-avatar-badge">
     ${avatarHtml(pic, name, "av av-sm")}
     <div>
       <b style="font-size:13px;color:var(--fg)">${esc(name)}</b>
-      <div style="font-size:11px;font-family:var(--f-mono);color:var(--dim)">${esc(u.id)}</div>
-      ${fbUid?`<div style="font-size:10.5px;color:var(--silver-mid);font-family:var(--f-mono)">FB: ${esc(fbUid)}</div>`:""}
+      <div style="font-size:11px;color:var(--dim)">${u.accountId ? "Facebook account" : "No linked account"}</div>
     </div>
   </div>
 </td>
@@ -1972,7 +1928,7 @@ function buildAdminContent() {
 <td><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
   ${!u.isAdmin&&!u.isBanned?`<form method="POST" action="/admin/ban" style="margin:0"><input type="hidden" name="userId" value="${esc(u.id)}"/><button class="btn btn-danger btn-xs">Ban</button></form>`:""}
   ${!u.isAdmin&&u.isBanned?`<form method="POST" action="/admin/unban" style="margin:0"><input type="hidden" name="userId" value="${esc(u.id)}"/><button class="btn btn-o btn-xs">Unban</button></form>`:""}
-  ${!u.isAdmin?`<form method="POST" action="/admin/delete" style="margin:0"><input type="hidden" name="userId" value="${esc(u.id)}"/><button class="btn btn-xs" style="background:transparent;border:1px solid var(--edge);color:var(--mute)" onclick="return confirm('Delete this user?')">✕ Delete</button></form>`:""}
+  ${!u.isAdmin?`<form method="POST" action="/admin/delete" style="margin:0"><input type="hidden" name="userId" value="${esc(u.id)}"/><button class="btn btn-xs" style="background:transparent;border:1px solid var(--edge);color:var(--mute)" onclick="return confirm('Delete this user?')">Delete</button></form>`:""}
 </div></td>
 </tr>`;
     }).join("");
@@ -2121,9 +2077,7 @@ function startDashboard(port) {
             let parsed;
             try { parsed = JSON.parse(raw); } catch(_) { return html(buildCookieEntryPage("Invalid JSON — please paste the raw fbstate.json array.","","cookie")); }
             if (!Array.isArray(parsed)||!parsed.length) return html(buildCookieEntryPage("Cookie must be a non-empty JSON array.","","cookie"));
-            const cUser = parsed.find(c=>c.key==="c_user");
-            const fbUid = cUser ? cUser.value : "";
-            const botName = fbUid ? `FB_${fbUid}` : "FB_User";
+            const botName = "Facebook User";
             // Store server-side — no size limit
             const pendingToken = require("crypto").randomBytes(24).toString("hex");
             pendingCookies.set(pendingToken, { cookie: raw, botName, createdAt: Date.now() });
